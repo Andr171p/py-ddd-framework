@@ -1,6 +1,6 @@
 from typing import BinaryIO, Protocol
 
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -12,17 +12,6 @@ class ObjectMeta:
     last_modified: datetime
     checksum: str | None = None
     version_id: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class MultipartPart:
-    part_number: int
-    etag: str
-
-
-@dataclass(frozen=True, slots=True)
-class UploadedMultipartPart(MultipartPart):
-    size_bytes: int
 
 
 class AsyncReadable(Protocol):
@@ -47,6 +36,8 @@ class ObjectStorage(Protocol):
         storage_key: str,
         expires_in: int = 3600,
         *,
+        content_type: str | None = None,
+        content_disposition: str | None = None,
         version_id: str | None = None,
     ) -> str: ...
 
@@ -69,34 +60,4 @@ class ObjectStorage(Protocol):
     ) -> AsyncIterator[bytes]: ...
 
 
-class MultipartStorage(Protocol):
-    async def create_multipart_upload(self, storage_key: str, content_type: str) -> str: ...
-
-    async def create_upload_part_url(
-        self,
-        storage_key: str,
-        upload_id: str,
-        part_number: int,
-        expires_in: int = 3600,
-    ) -> str: ...
-
-    async def complete_multipart_upload(
-        self,
-        storage_key: str,
-        upload_id: str,
-        parts: Sequence[MultipartPart],
-    ) -> None: ...
-
-    async def abort_multipart_upload(self, storage_key: str, upload_id: str) -> None: ...
-
-    async def list_multipart_parts(self, storage_key: str, upload_id: str) -> list[UploadedMultipartPart]: ...
-
-
-__all__ = [
-    "AsyncReadable",
-    "MultipartPart",
-    "MultipartStorage",
-    "ObjectMeta",
-    "ObjectStorage",
-    "UploadedMultipartPart",
-]
+__all__ = ["AsyncReadable", "ObjectMeta", "ObjectStorage"]

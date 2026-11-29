@@ -108,11 +108,18 @@ class S3Client:
         storage_key: str,
         expires_in: int = 3600,
         *,
+        content_type: str | None = None,
+        content_disposition: str | None = None,
         version_id: str | None = None,
     ) -> str:
         params: dict[str, str] = {"Bucket": self._config.bucket, "Key": storage_key}
+
         if version_id is not None:
             params["VersionId"] = version_id
+        if content_type is not None:
+            params["ResponseContentType"] = content_type
+        if content_disposition is not None:
+            params["ResponseContentDisposition"] = content_disposition
 
         async with self.get_client() as client:
             return await client.generate_presigned_url(
