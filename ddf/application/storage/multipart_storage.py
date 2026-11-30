@@ -15,6 +15,12 @@ class UploadedMultipartPart(MultipartPart):
     size_bytes: int
 
 
+@dataclass(frozen=True, slots=True)
+class CompletedMultipartUpload:
+    etag: str | None = None
+    version_id: str | None = None
+
+
 class MultipartStorage(Protocol):
     async def create_multipart_upload(self, storage_key: str, content_type: str) -> str: ...
 
@@ -31,11 +37,11 @@ class MultipartStorage(Protocol):
         storage_key: str,
         upload_id: str,
         parts: Sequence[MultipartPart],
-    ) -> None: ...
+    ) -> CompletedMultipartUpload: ...
 
     async def abort_multipart_upload(self, storage_key: str, upload_id: str) -> None: ...
 
     async def list_multipart_parts(self, storage_key: str, upload_id: str) -> list[UploadedMultipartPart]: ...
 
 
-__all__ = ["MultipartPart", "MultipartStorage", "UploadedMultipartPart"]
+__all__ = ["CompletedMultipartUpload", "MultipartPart", "MultipartStorage", "UploadedMultipartPart"]

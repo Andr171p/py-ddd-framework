@@ -10,7 +10,13 @@ from aiobotocore.session import get_session
 from botocore.exceptions import ClientError
 
 from ddf.application.exceptions import NotFoundError
-from ddf.application.storage import AsyncReadable, MultipartPart, ObjectMeta, UploadedMultipartPart
+from ddf.application.storage import (
+    AsyncReadable,
+    CompletedMultipartUpload,
+    MultipartPart,
+    ObjectMeta,
+    UploadedMultipartPart,
+)
 
 from .config import DEFAULT_MIN_CHUNK_SIZE, MAX_PART_NUMBER, S3Config
 
@@ -291,7 +297,7 @@ class S3Client:
 
         try:
             async with self.get_client() as client:
-                await client.complete_multipart_upload(
+                response = await client.complete_multipart_upload(
                     Bucket=self._config.bucket,
                     Key=storage_key,
                     UploadId=upload_id,
@@ -304,6 +310,8 @@ class S3Client:
                     f"Multipart upload {upload_id!r} for key {storage_key!r} not found",
                 ) from exc
             raise
+
+        return CompletedMultipartUpload(etag=response.get("ETag"), version_id=response.get("VersionId"))
 
     async def abort_multipart_upload(self, storage_key: str, upload_id: str) -> None:
         try:
