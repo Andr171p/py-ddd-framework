@@ -1,7 +1,8 @@
 from typing import Protocol
 
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,6 +20,13 @@ class UploadedMultipartPart(MultipartPart):
 class CompletedMultipartUpload:
     etag: str | None = None
     version_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MultipartUploadMeta:
+    key: str
+    upload_id: str
+    initiated_at: datetime
 
 
 class MultipartStorage(Protocol):
@@ -43,5 +51,13 @@ class MultipartStorage(Protocol):
 
     async def list_multipart_parts(self, storage_key: str, upload_id: str) -> list[UploadedMultipartPart]: ...
 
+    async def list_multipart_uploads(self, *, prefix: str) -> AsyncIterator[MultipartUploadMeta]: ...
 
-__all__ = ["CompletedMultipartUpload", "MultipartPart", "MultipartStorage", "UploadedMultipartPart"]
+
+__all__ = [
+    "CompletedMultipartUpload",
+    "MultipartPart",
+    "MultipartStorage",
+    "MultipartUploadMeta",
+    "UploadedMultipartPart",
+]

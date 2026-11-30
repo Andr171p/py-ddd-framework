@@ -14,7 +14,9 @@ from ddf.application.storage import (
     AsyncReadable,
     CompletedMultipartUpload,
     MultipartPart,
+    MultipartUploadMeta,
     ObjectMeta,
+    ObjectVersion,
     UploadedMultipartPart,
 )
 
@@ -342,7 +344,9 @@ class S3Client:
                 ):
                     parts.extend(
                         UploadedMultipartPart(
-                            part_number=part["PartNumber"], etag=part["ETag"], size_bytes=part["Size"]
+                            part_number=part["PartNumber"],
+                            etag=part["ETag"],
+                            size_bytes=part["Size"],
                         )
                         for part in page.get("Parts", [])
                     )
@@ -355,3 +359,30 @@ class S3Client:
             raise
 
         return parts
+
+    async def list_object_versions(self, *, prefix: str) -> AsyncIterator[ObjectVersion]:
+        async with self.get_client() as client:
+            paginator = client.get_paginator("list_object_versions")
+
+            async for page in paginator.paginate(Bucket=self._config.bucket, Prefix=prefix):
+                for version in page.get("Versions", ()):
+                    yield ObjectVersion(key=version["Key"], version_id=version["VersionId"])
+
+                for delete_marker in page.get("DeleteMarkers", ()):
+                    yield ObjectVersion(
+                        key=delete_marker["Key"],
+                        version_id=delete_marker["VersionId"],
+                        is_delete_marker=True,
+                    )
+
+    async def list_multipart_uploads(self, *, prefix: str) -> AsyncIterator[MultipartUploadMeta]:
+        async with self.get_client() as client:
+            paginator = client.get_paginator("list_multipart_uploads")
+
+            async for page in paginator.paginate(Bucket=self._config.bucket, Prefix=prefix):
+                for upload in page.get("Uploads", ()):
+                    yield MultipartUploadMeta(
+                        key=upload["Key"],
+                        upload_id=upload["UploadId"],
+                        initiated_at=upload["Initiated"],
+                    )
