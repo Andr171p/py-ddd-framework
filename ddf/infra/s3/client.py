@@ -291,7 +291,7 @@ class S3Client:
         storage_key: str,
         upload_id: str,
         parts: Sequence[MultipartPart],
-    ) -> None:
+    ) -> CompletedMultipartUpload:
         sorted_parts = sorted(parts, key=lambda part: part.part_number)
         s3_parts = [{"PartNumber": part.part_number, "ETag": part.etag} for part in sorted_parts]
 
