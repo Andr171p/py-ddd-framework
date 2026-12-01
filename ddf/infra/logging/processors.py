@@ -1,9 +1,15 @@
 from typing import Any
 
+from collections.abc import MutableMapping
+
 from opentelemetry import trace
 
 
-def add_trace_context(logger: Any, method_name: str, event_dict: dict[str, Any]) -> dict[str, Any]:
+def add_trace_context(
+    logger: Any,
+    method_name: str,
+    event_dict: MutableMapping[str, Any],
+) -> MutableMapping[str, Any]:
     context = trace.get_current_span().get_span_context()
 
     if context.is_valid:

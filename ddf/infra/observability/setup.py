@@ -1,3 +1,5 @@
+from typing import TYPE_CHECKING
+
 import os
 from contextlib import ExitStack
 from uuid import uuid4
@@ -6,6 +8,9 @@ from opentelemetry import metrics, trace
 
 from .config import ObservabilityConfig
 from .runtime import ObservabilityRuntime
+
+if TYPE_CHECKING:
+    from opentelemetry.sdk.resources import Resource
 
 _configured = False
 
@@ -39,13 +44,12 @@ def configure_observability(config: ObservabilityConfig) -> ObservabilityRuntime
         from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
         from opentelemetry.sdk.metrics import MeterProvider
         from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
-        from opentelemetry.sdk.resources import Resource
         from opentelemetry.sdk.trace import TracerProvider
         from opentelemetry.sdk.trace.export import BatchSpanProcessor
     except ImportError as exc:
         raise RuntimeError(_MISSING_EXTRA) from exc
 
-    resource = _create_resource(Resource)
+    resource = _create_resource()
 
     with ExitStack() as stack:
         tracer_provider = TracerProvider(resource=resource, shutdown_on_exit=False)
@@ -77,8 +81,10 @@ def configure_observability(config: ObservabilityConfig) -> ObservabilityRuntime
     return runtime
 
 
-def _create_resource(resource_cls: type) -> object:
-    resource = resource_cls.create()
+def _create_resource() -> Resource:
+    from opentelemetry.sdk.resources import Resource
+
+    resource = Resource.create()
     service_name = resource.attributes.get("service.name")
 
     if (
@@ -89,6 +95,6 @@ def _create_resource(resource_cls: type) -> object:
         raise ValueError("OTEL_SERVICE_NAME must be configured")
 
     if not resource.attributes.get("service.instance.id"):
-        resource = resource.merge(resource_cls({"service.instance.id": str(uuid4())}))
+        resource = resource.merge(Resource({"service.instance.id": str(uuid4())}))
 
     return resource

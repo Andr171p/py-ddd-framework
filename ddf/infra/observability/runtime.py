@@ -1,14 +1,14 @@
-from typing import Protocol
+from typing import TYPE_CHECKING
 
-
-class _Shutdownable(Protocol):
-    def shutdown(self) -> None: ...
+if TYPE_CHECKING:
+    from opentelemetry.sdk.metrics import MeterProvider
+    from opentelemetry.sdk.trace import TracerProvider
 
 
 class ObservabilityRuntime:
     """Owns configured OpenTelemetry providers for the process lifetime."""
 
-    def __init__(self, tracer_provider: _Shutdownable, meter_provider: _Shutdownable) -> None:
+    def __init__(self, tracer_provider: TracerProvider, meter_provider: MeterProvider) -> None:
         self.tracer_provider = tracer_provider
         self.meter_provider = meter_provider
 
