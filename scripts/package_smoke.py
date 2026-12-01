@@ -1,5 +1,6 @@
 """Install the built wheel in a clean environment and import the public package."""
 
+import argparse
 import os
 import subprocess
 import sys
@@ -28,17 +29,23 @@ print("package smoke ok")
 
 
 def main() -> None:
-    wheels = sorted(DIST.glob("*.whl"), key=lambda path: path.stat().st_mtime)
-    if not wheels:
-        raise SystemExit(f"no wheel found in {DIST}; run uv build first")
-
-    wheel = wheels[-1]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "wheel", nargs="?", type=Path, help="wheel to verify (defaults to the most recent in dist)"
+    )
+    wheel = parser.parse_args().wheel
+    if wheel is None:
+        wheels = list(DIST.glob("*.whl"))
+        if not wheels:
+            raise SystemExit(f"no wheel found in {DIST}; run uv build first")
+        wheel = max(wheels, key=lambda path: path.stat().st_mtime)
+    wheel = wheel.resolve(strict=True)
     with tempfile.TemporaryDirectory() as tmp:
         venv = Path(tmp) / "venv"
         subprocess.run(["uv", "venv", "--python", "3.14", str(venv)], check=True)
         python = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
         subprocess.run(["uv", "pip", "install", "--python", str(python), str(wheel)], check=True)
-        completed = subprocess.run([str(python), "-c", PROBE], cwd=tmp, check=False)
+        completed = subprocess.run([str(python), "-I", "-c", PROBE], cwd=tmp, check=False)
         if completed.returncode != 0:
             raise SystemExit(completed.returncode)
 

@@ -22,45 +22,15 @@ env:
   NO_PROXY: 127.0.0.1,localhost
 
 jobs:
-  lint:
-    name: Lint & Types
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
-        with:
-          python-version: "3.14"
-          enable-cache: true
-
-      - run: uv sync --locked --group dev
-
-      - run: make lint
-      - run: make format-check
-      - run: make typecheck
-
-      - name: Check workflow policy
-        run: uvx zizmor .github
-
-  unit:
-    name: Unit Tests
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
-        with:
-          python-version: "3.14"
-          enable-cache: true
-
-      - run: uv sync --locked --group dev --group test --extra sqlalchemy
-      - run: make test-unit
+  python:
+    name: Python (3.14)
+    uses: Andr171p/dios-ci/.github/workflows/python-ci.yml@f33e49d196f7796bbc91504fece894267664ef97
+    with:
+      component: ddf-py314
+      python-version: '3.14'
+      test-suites: '["unit"]'
+      check-dependencies: '{"unit":{"groups":"dev test","extras":"sqlalchemy"}}'
+      workflow-audit: true
 
   integration:
     name: Integration Tests
@@ -120,6 +90,15 @@ jobs:
 
   package:
     name: Package Build
+    uses: Andr171p/dios-ci/.github/workflows/python-package.yml@f33e49d196f7796bbc91504fece894267664ef97
+    with:
+      component: ddf
+      python-version: '3.14'
+      import-module: ddf.application
+
+  package-resources:
+    name: Package Resources
+    needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -129,10 +108,25 @@ jobs:
 
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
         with:
-          python-version: "3.14"
+          version: '0.11.1'
+          python-version: '3.14'
           enable-cache: true
 
-      - run: make package-smoke
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: python-package-ddf-attempt-*
+          path: ${{ runner.temp }}/ddf-packages
+
+      - name: Check packaged Lua resources
+        shell: bash
+        run: |
+          # A job can be rerun after the package job succeeded in an earlier attempt.
+          mapfile -d '' -t wheels < <(find "$RUNNER_TEMP/ddf-packages" -type f -name '*.whl' -print0 | sort -zV)
+          if [[ ${#wheels[@]} -eq 0 ]]; then
+            echo 'No wheel artifact found for this workflow run'
+            exit 1
+          fi
+          uv run --no-project --python 3.14 python scripts/package_smoke.py "${wheels[-1]}"
 
   audit:
     name: Dependency Audit
@@ -149,3 +143,20 @@ jobs:
           enable-cache: true
 
       - run: make audit
+
+  gate:
+    name: Library CI Gate
+    needs: [python, integration, integration-realtime, e2e-smoke, package, package-resources, audit]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require all library checks
+        shell: bash
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          if ! jq -e 'all(.[]; .result == "success")' <<< "$JOB_RESULTS" >/dev/null; then
+            jq 'map_values(.result)' <<< "$JOB_RESULTS"
+            exit 1
+          fi
