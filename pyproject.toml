@@ -13,7 +13,8 @@ include = ["ddf", "ddf.*"]
 [project]
 name = "py-ddd-framework"
 version = "0.1.0"
-description = "Add your description here"
+description = "Building blocks for domain-driven Python applications."
+readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "fastapi[all]>=0.141.1",
@@ -61,11 +62,15 @@ test = [
     "hypothesis>=6.150.0",
     "locust>=2.37.0",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1,<8",
     "pytest-asyncio>=1.0.0",
     "testcontainers[redis,rabbitmq]>=4.10.0",
     "websocket-client>=1.8.0",
     "websockets>=15.0.0",
 ]
+
+[tool.coverage.run]
+source = ["ddf"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
