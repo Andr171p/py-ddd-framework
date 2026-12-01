@@ -1,6 +1,7 @@
 import logging.config
 
 import structlog
+from structlog.typing import Processor
 
 from .config import LoggingConfig
 
@@ -10,7 +11,7 @@ def configure_logging(config: LoggingConfig) -> None:
     Конфигурирование стоит выполнять один раз при запуске процесса.
     """
 
-    shared_processors = [
+    shared_processors: list[Processor] = [
         structlog.contextvars.merge_contextvars,
         structlog.stdlib.add_logger_name,
         structlog.stdlib.add_log_level,

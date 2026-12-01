@@ -37,9 +37,8 @@ def _log_request(
     if error_type is not None:
         fields["error_type"] = error_type
 
-    if (
-            outcome == "failed"
-            or (status_code is not None and status_code >= status.HTTP_500_INTERNAL_SERVER_ERROR)
+    if outcome == "failed" or (
+        status_code is not None and status_code >= status.HTTP_500_INTERNAL_SERVER_ERROR
     ):
         logger.error("http.request.finished", **fields)
 
