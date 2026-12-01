@@ -29,7 +29,7 @@ jobs:
       component: ddf-py314
       python-version: '3.14'
       test-suites: '["unit"]'
-      check-dependencies: '{"unit":{"groups":"dev test","extras":"sqlalchemy"}}'
+      check-dependencies: '{"unit":{"groups":"dev test","extras":"sqlalchemy observability"}}'
       workflow-audit: true
 
   integration:
@@ -46,7 +46,7 @@ jobs:
           python-version: "3.14"
           enable-cache: true
 
-      - run: uv sync --locked --group dev --group test --extra sqlalchemy --extra mongo
+      - run: uv sync --locked --group dev --group test --extra sqlalchemy --extra mongo --extra observability
       - run: make test-integration
 
   integration-realtime:

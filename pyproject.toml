@@ -19,8 +19,7 @@ requires-python = ">=3.14"
 dependencies = [
     "fastapi[all]>=0.141.1",
     "msgpack>=1.2.2",
-    "opentelemetry-distro>=0.66b2",
-    "opentelemetry-exporter-otlp>=1.45.2",
+    "opentelemetry-api>=1.45.2",
     "orjson>=3.12.0",
     "pyjwt[crypto]>=2.15.1",
     "redis>=8.1.0",
@@ -49,6 +48,11 @@ mongo = [
 ]
 s3 = [
     "aiobotocore>=3.9.2",
+]
+observability = [
+    "opentelemetry-sdk>=1.45.2",
+    "opentelemetry-exporter-otlp>=1.45.2",
+    "opentelemetry-instrumentation-fastapi>=0.66b2",
 ]
 
 [dependency-groups]

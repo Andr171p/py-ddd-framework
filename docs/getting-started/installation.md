@@ -22,7 +22,12 @@ uv sync --extra sqlalchemy
 
 # FastStream с RabbitMQ
 uv sync --extra rabbit
+
+# OpenTelemetry SDK, OTLP exporters, FastAPI instrumentation
+uv sync --extra observability
 ```
+
+Базовый пакет уже включает `opentelemetry-api` (метрики и trace context в логах). Extra `observability` нужен только чтобы включить providers и экспорт.
 
 В будущем, после публикации пакета, установка будет выглядеть как `uv add py-ddd-framework[sqlalchemy]`.
 

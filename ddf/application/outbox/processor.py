@@ -1,12 +1,21 @@
 import asyncio
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
+from time import perf_counter
 
 from ddf.application.events import EventPublisher, deserialize_event
 from ddf.application.uow import UnitOfWork
 
 from .config import OutboxConfig
 from .message import OutboxMessage
+from .metrics import (
+    batch_duration,
+    batch_size,
+    events_published,
+    publish_failures,
+    publish_retries,
+    record_backlog,
+)
 from .outbox_store import OutboxStore
 
 type RetryPolicy = Callable[[int], timedelta]
@@ -47,47 +56,68 @@ class OutboxProcessor:
         self._retry_policy = retry_policy
 
     async def process(self) -> int:
-        messages = await self._outbox_store.acquire(limit=self._config.batch_size)
+        started_at = perf_counter()
 
-        if not messages:
-            await self._uow.commit()
-            return 0
+        try:
+            messages = await self._outbox_store.acquire(limit=self._config.batch_size)
 
-        async def _publish_one(message: OutboxMessage) -> None:
-            try:
-                event = deserialize_event(message.type, message.payload)
-                await self._publisher([event])
-                message.mark_processed()
-            except Exception as exc:
-                retry_after = self._retry_policy(message.attempts + 1)
-                message.mark_failed(
-                    str(exc),
-                    retry_after=retry_after,
-                    max_attempts=self._config.max_attempts,
-                )
+            if not messages:
+                record_backlog(pending=0, oldest_age_seconds=0.0)
+                await self._uow.commit()
+                return 0
 
-        semaphore = (
-            asyncio.Semaphore(self._config.max_concurrency) if self._config.concurrency_enable else None
-        )
+            now = datetime.now(UTC)
+            oldest = min(message.occurred_on for message in messages)
 
-        async def _process_one(message: OutboxMessage) -> None:
-            """Публикует одно outbox-сообщение и обновляет его состояние."""
+            if oldest.tzinfo is None:
+                oldest = oldest.replace(tzinfo=UTC)
 
-            if semaphore:
-                async with semaphore:
+            record_backlog(oldest_age_seconds=max(0.0, (now - oldest).total_seconds()))
+
+            async def _publish_one(message: OutboxMessage) -> None:
+                try:
+                    event = deserialize_event(message.type, message.payload)
+                    await self._publisher([event])
+                    message.mark_processed()
+                    events_published.add(1)
+                except Exception as exc:
+                    retry_after = self._retry_policy(message.attempts + 1)
+                    message.mark_failed(
+                        str(exc),
+                        retry_after=retry_after,
+                        max_attempts=self._config.max_attempts,
+                    )
+
+                    if message.failed_at is not None:
+                        publish_failures.add(1)
+                    else:
+                        publish_retries.add(1)
+
+            semaphore = (
+                asyncio.Semaphore(self._config.max_concurrency) if self._config.concurrency_enable else None
+            )
+
+            async def _process_one(message: OutboxMessage) -> None:
+                """Публикует одно outbox-сообщение и обновляет его состояние."""
+
+                if semaphore:
+                    async with semaphore:
+                        await _publish_one(message)
+                else:
                     await _publish_one(message)
+
+            if self._config.concurrency_enable:
+                tasks = [_process_one(message) for message in messages]
+                await asyncio.gather(*tasks)
+
             else:
-                await _publish_one(message)
+                for message in messages:
+                    await _process_one(message)
 
-        if self._config.concurrency_enable:
-            tasks = [_process_one(message) for message in messages]
-            await asyncio.gather(*tasks)
+            await self._outbox_store.save_all(messages)
+            await self._uow.commit()
 
-        else:
-            for message in messages:
-                await _process_one(message)
-
-        await self._outbox_store.save_all(messages)
-        await self._uow.commit()
-
-        return len(messages)
+            batch_size.record(len(messages))
+            return len(messages)
+        finally:
+            batch_duration.record(perf_counter() - started_at)

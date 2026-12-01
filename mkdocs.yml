@@ -72,6 +72,7 @@ nav:
       - SQLAlchemy: features/sqlalchemy.md
       - Журнал доменных событий: features/event-store.md
       - Transactional Outbox: features/outbox.md
+      - Observability: features/observability.md
       - "AI: маршрутизация моделей": features/ai-routing.md
   - Рецепты:
       - DSL в FastAPI: recipes/dsl-endpoint.md

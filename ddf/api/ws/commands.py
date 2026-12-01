@@ -14,6 +14,7 @@ from ddf.application.realtime import (
     SubscriptionCommand,
 )
 from ddf.application.realtime.exceptions import SubscriptionDeniedError, TooManySubscriptionsError
+from ddf.application.realtime.metrics import messages_received
 
 from .config import WsConfig
 from .dependencies import get_ws_container
@@ -89,6 +90,8 @@ async def handle_subscription_commands(connection: Connection, *, resolve_room: 
 
         if message["type"] != "websocket.receive":
             raise WebSocketException(code=status.WS_1002_PROTOCOL_ERROR)
+
+        messages_received.add(1)
 
         raw = message.get("text")
         validated = _validate_raw_text(config, raw)
