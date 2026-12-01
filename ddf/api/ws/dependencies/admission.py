@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from fastapi import Depends, HTTPException, status
 
 from ddf.application.limits import ConcurrencyLease
+from ddf.application.realtime.metrics import connections_rejected
 
 from .container import Ws
 
@@ -58,6 +59,8 @@ def create_ws_admitter(get_subject_key: Callable[..., str | Awaitable[str]]) -> 
             policy=config.connect_rate_policy,
         )
         if not rate.allowed:
+            connections_rejected.add(1, attributes={"reason": "rate_limit"})
+
             headers: dict[str, str] | None = None
             if rate.retry_after is not None:
                 seconds = math.ceil(rate.retry_after.total_seconds())
@@ -70,6 +73,7 @@ def create_ws_admitter(get_subject_key: Callable[..., str | Awaitable[str]]) -> 
             policy=config.concurrency_policy,
         )
         if lease is None:
+            connections_rejected.add(1, attributes={"reason": "connection_limit"})
             raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS)
 
         lost = asyncio.Event()

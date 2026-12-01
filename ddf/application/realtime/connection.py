@@ -13,6 +13,7 @@ from enum import Enum, auto
 from fastapi import WebSocket, status
 
 from .exceptions import ConnectionClosedError, SlowConsumerError
+from .metrics import messages_sent, queue_overflows
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +72,8 @@ class Connection:
         try:
             self._queue.put_nowait(message)
         except asyncio.QueueFull:
+            queue_overflows.add(1, attributes={"policy": self._overflow.name.lower()})
+
             if self._overflow == OverflowPolicy.DISCONNECT:
                 self.request_close(status.WS_1013_TRY_AGAIN_LATER)
                 return False
@@ -112,6 +115,7 @@ class Connection:
             raise ConnectionClosedError() from exc
 
         except TimeoutError as exc:
+            queue_overflows.add(1, attributes={"policy": self._overflow.name.lower()})
             self.request_close(status.WS_1013_TRY_AGAIN_LATER)
             raise SlowConsumerError() from exc
 
@@ -148,6 +152,7 @@ class Connection:
                 try:
                     async with asyncio.timeout(send_timeout):
                         await self.websocket.send_text(message)
+                    messages_sent.add(1)
                 finally:
                     self._queue.task_done()
 

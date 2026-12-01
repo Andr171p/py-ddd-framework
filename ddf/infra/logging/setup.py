@@ -4,6 +4,7 @@ import structlog
 from structlog.typing import Processor
 
 from .config import LoggingConfig
+from .processors import add_trace_context
 
 
 def configure_logging(config: LoggingConfig) -> None:
@@ -13,6 +14,7 @@ def configure_logging(config: LoggingConfig) -> None:
 
     shared_processors: list[Processor] = [
         structlog.contextvars.merge_contextvars,
+        add_trace_context,
         structlog.stdlib.add_logger_name,
         structlog.stdlib.add_log_level,
         structlog.processors.TimeStamper(fmt="iso", utc=True),

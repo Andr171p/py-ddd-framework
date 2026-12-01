@@ -2,11 +2,19 @@ import asyncio
 import contextlib
 import logging
 from collections.abc import Awaitable, Callable, Iterable
+from time import perf_counter
 
 from fastapi import HTTPException, WebSocket, WebSocketDisconnect, WebSocketException, status
 from starlette.websockets import WebSocketState
 
 from ddf.application.realtime import Connection, Room
+from ddf.application.realtime.metrics import (
+    active_connections,
+    connection_duration,
+    connections_accepted,
+    connections_closed,
+    connections_rejected,
+)
 
 from .config import WsConfig
 from .dependencies import WsAdmission, get_ws_container
@@ -116,6 +124,7 @@ async def serve_websocket(
     config, connection_manager = container.config, container.connection_manager
 
     if connection_manager.closing or admission.lost.is_set():
+        connections_rejected.add(1, attributes={"reason": "unavailable"})
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
 
     close_code: int | None = status.WS_1001_GOING_AWAY
@@ -131,10 +140,19 @@ async def serve_websocket(
         connection = Connection(websocket, queue_size=config.queue_size, overflow=config.overflow)
 
         with connection_manager.connect(connection):
-            for room in initial_rooms:
-                connection_manager.join(connection, room)
+            started_at = perf_counter()
+            active_connections.add(1)
+            connections_accepted.add(1)
 
-            close_code = await _run(connection, handler, config, admission)
+            try:
+                for room in initial_rooms:
+                    connection_manager.join(connection, room)
+
+                close_code = await _run(connection, handler, config, admission)
+            finally:
+                active_connections.add(-1)
+                connections_closed.add(1)
+                connection_duration.record(perf_counter() - started_at)
     except WebSocketException as exc:
         close_code = exc.code
         close_reason = exc.reason or ""

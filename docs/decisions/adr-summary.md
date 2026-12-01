@@ -123,7 +123,7 @@
 | A33 | Pricing — small optional value object | Реализовано |
 | A34 | DDF exceptions только для DDF logic | Реализовано |
 | A35 | Guardrails — composable pipeline | Roadmap |
-| A36 | Observability — OpenTelemetry-first, privacy default | Roadmap |
+| A36 | Observability — OpenTelemetry-first, privacy default | Частично (API + metrics catalog; AI spans — roadmap) |
 | A37 | Smart splitters — content primitives | Roadmap |
 | A38 | Нет generic Retriever/VectorStore | Принцип |
 | A39 | Agent abstractions отложены | Принцип |
