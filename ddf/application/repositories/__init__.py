@@ -1,4 +1,5 @@
 from .decorator import RepositoryDecorator
-from .protocol import Repository
+from .lockable import LockableRepository
+from .repository import Repository
 
-__all__ = ["Repository", "RepositoryDecorator"]
+__all__ = ["LockableRepository", "Repository", "RepositoryDecorator"]

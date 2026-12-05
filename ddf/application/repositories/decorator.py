@@ -4,7 +4,7 @@ from uuid import UUID
 from ddf.application.dtos import Page, Pagination, QueryDTO, Sort
 from ddf.domain.models import Entity
 
-from .protocol import Repository
+from .repository import Repository
 
 
 class RepositoryDecorator[EntityT: Entity](Repository[EntityT]):
