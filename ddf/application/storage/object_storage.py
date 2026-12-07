@@ -18,8 +18,19 @@ class AsyncReadable(Protocol):
     async def read(self, size: int = -1) -> bytes: ...
 
 
+class AsyncByteStream(AsyncIterator[bytes], Protocol):
+    async def aclose(self) -> None: ...
+
+
 class ObjectStorage(Protocol):
     async def upload(self, file: bytes | BinaryIO, storage_key: str, content_type: str) -> None: ...
+
+    async def upload_if_absent(self, file: bytes, storage_key: str, content_type: str) -> bool:
+        """Создаёт объект, только если он ещё не существует.
+
+        True - объект создан.
+        False - объект уже существует.
+        """
 
     async def delete(self, storage_key: str, *, version_id: str | None = None) -> None: ...
 
@@ -47,17 +58,17 @@ class ObjectStorage(Protocol):
         self,
         file_stream: AsyncReadable,
         storage_key: str,
-        mime_type: str,
+        content_type: str,
         chunk_size: int = 5 * 1024 * 1024,
     ) -> None: ...
 
-    async def download_stream(
+    def download_stream(
         self,
         storage_key: str,
         chunk_size: int = 5 * 1024 * 1024,
         *,
         version_id: str | None = None,
-    ) -> AsyncIterator[bytes]: ...
+    ) -> AsyncByteStream: ...
 
 
-__all__ = ["AsyncReadable", "ObjectMeta", "ObjectStorage"]
+__all__ = ["AsyncByteStream", "AsyncReadable", "ObjectMeta", "ObjectStorage"]

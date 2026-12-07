@@ -1,4 +1,5 @@
 from .content_disposition import ContentDisposition, build_content_disposition
+from .files import ObjectSizeLimitError, download_to, local_object, read_bytes, upload_file
 from .multipart_storage import (
     CompletedMultipartUpload,
     MultipartPart,
@@ -6,10 +7,11 @@ from .multipart_storage import (
     MultipartUploadMeta,
     UploadedMultipartPart,
 )
-from .object_storage import AsyncReadable, ObjectMeta, ObjectStorage
+from .object_storage import AsyncByteStream, AsyncReadable, ObjectMeta, ObjectStorage
 from .versioned_storage import ObjectVersion, VersionedStorage
 
 __all__ = [
+    "AsyncByteStream",
     "AsyncReadable",
     "CompletedMultipartUpload",
     "ContentDisposition",
@@ -17,9 +19,14 @@ __all__ = [
     "MultipartStorage",
     "MultipartUploadMeta",
     "ObjectMeta",
+    "ObjectSizeLimitError",
     "ObjectStorage",
     "ObjectVersion",
     "UploadedMultipartPart",
     "VersionedStorage",
     "build_content_disposition",
+    "download_to",
+    "local_object",
+    "read_bytes",
+    "upload_file",
 ]
