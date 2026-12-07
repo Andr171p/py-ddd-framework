@@ -21,6 +21,13 @@ class AsyncReadable(Protocol):
 class ObjectStorage(Protocol):
     async def upload(self, file: bytes | BinaryIO, storage_key: str, content_type: str) -> None: ...
 
+    async def upload_if_absent(self, file: bytes, storage_key: str, content_type: str) -> bool:
+        """Создаёт объект, только если он ещё не существует.
+
+        True - объект создан.
+        False - объект уже существует.
+        """
+
     async def delete(self, storage_key: str, *, version_id: str | None = None) -> None: ...
 
     async def create_upload_url(
@@ -47,7 +54,7 @@ class ObjectStorage(Protocol):
         self,
         file_stream: AsyncReadable,
         storage_key: str,
-        mime_type: str,
+        content_type: str,
         chunk_size: int = 5 * 1024 * 1024,
     ) -> None: ...
 

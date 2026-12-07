@@ -3,6 +3,7 @@ from typing import Any, BinaryIO
 import asyncio
 from collections.abc import AsyncIterator, Sequence
 from contextlib import AsyncExitStack, asynccontextmanager
+from http import HTTPStatus
 
 from aiobotocore.client import AioBaseClient
 from aiobotocore.config import AioConfig
@@ -20,7 +21,13 @@ from ddf.application.storage import (
     UploadedMultipartPart,
 )
 
-from .config import DEFAULT_MIN_CHUNK_SIZE, MAX_PART_NUMBER, S3Config
+from .config import (
+    CONDITIONAL_WRITE_CONFLICT_RETRIES,
+    CONFLICT_RETRY_BASE_DELAY_S,
+    DEFAULT_MIN_CHUNK_SIZE,
+    MAX_PART_NUMBER,
+    S3Config,
+)
 
 
 class S3Client:
@@ -67,6 +74,38 @@ class S3Client:
                 Key=storage_key,
                 ContentType=content_type,
             )
+
+    async def upload_if_absent(self, file: bytes, storage_key: str, content_type: str) -> bool:
+        max_conflict_retries = CONDITIONAL_WRITE_CONFLICT_RETRIES
+
+        for attempt in range(max_conflict_retries):
+            try:
+                async with self.get_client() as client:
+                    await client.put_object(
+                        Bucket=self._config.bucket,
+                        Body=file,
+                        Key=storage_key,
+                        ContentType=content_type,
+                        IfNoneMatch="*",
+                    )
+                return True
+            except ClientError as exc:
+                error = exc.response.get("Error", {})
+                code = error.get("Code", "")
+                status_code = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+
+                if (
+                    code in {"PreconditionFailed", "ConditionalRequestConflict"}
+                    or status_code == HTTPStatus.PRECONDITION_FAILED
+                ):
+                    if code == "ConditionalRequestConflict" and attempt < max_conflict_retries - 1:
+                        await asyncio.sleep(CONFLICT_RETRY_BASE_DELAY_S * (2**attempt))
+                        continue
+                    return False
+
+                raise
+
+        return False
 
     async def delete(self, storage_key: str, *, version_id: str | None = None) -> None:
         params: dict[str, str] = {"Bucket": self._config.bucket, "Key": storage_key}
@@ -164,7 +203,7 @@ class S3Client:
         self,
         file_stream: AsyncReadable,
         storage_key: str,
-        mime_type: str,
+        content_type: str,
         chunk_size: int = DEFAULT_MIN_CHUNK_SIZE,
     ) -> None:
         """Потоковая загрузка через Multipart upload."""
@@ -176,7 +215,7 @@ class S3Client:
             response = await client.create_multipart_upload(
                 Bucket=self._config.bucket,
                 Key=storage_key,
-                ContentType=mime_type,
+                ContentType=content_type,
             )
 
             upload_id = response["UploadId"]
@@ -207,7 +246,7 @@ class S3Client:
                     await client.put_object(
                         Bucket=self._config.bucket,
                         Key=storage_key,
-                        ContentType=mime_type,
+                        ContentType=content_type,
                         Body=b"",
                     )
                     return
