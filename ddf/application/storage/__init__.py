@@ -6,10 +6,11 @@ from .multipart_storage import (
     MultipartUploadMeta,
     UploadedMultipartPart,
 )
-from .object_storage import AsyncReadable, ObjectMeta, ObjectStorage
+from .object_storage import AsyncByteStream, AsyncReadable, ObjectMeta, ObjectStorage
 from .versioned_storage import ObjectVersion, VersionedStorage
 
 __all__ = [
+    "AsyncByteStream",
     "AsyncReadable",
     "CompletedMultipartUpload",
     "ContentDisposition",

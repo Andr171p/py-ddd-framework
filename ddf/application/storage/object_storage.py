@@ -18,6 +18,10 @@ class AsyncReadable(Protocol):
     async def read(self, size: int = -1) -> bytes: ...
 
 
+class AsyncByteStream(AsyncIterator[bytes], Protocol):
+    async def aclose(self) -> None: ...
+
+
 class ObjectStorage(Protocol):
     async def upload(self, file: bytes | BinaryIO, storage_key: str, content_type: str) -> None: ...
 
@@ -64,7 +68,7 @@ class ObjectStorage(Protocol):
         chunk_size: int = 5 * 1024 * 1024,
         *,
         version_id: str | None = None,
-    ) -> AsyncIterator[bytes]: ...
+    ) -> AsyncByteStream: ...
 
 
-__all__ = ["AsyncReadable", "ObjectMeta", "ObjectStorage"]
+__all__ = ["AsyncByteStream", "AsyncReadable", "ObjectMeta", "ObjectStorage"]

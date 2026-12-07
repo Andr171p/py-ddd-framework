@@ -12,6 +12,7 @@ from botocore.exceptions import ClientError
 
 from ddf.application.exceptions import NotFoundError
 from ddf.application.storage import (
+    AsyncByteStream,
     AsyncReadable,
     CompletedMultipartUpload,
     MultipartPart,
@@ -272,7 +273,7 @@ class S3Client:
         chunk_size: int = DEFAULT_MIN_CHUNK_SIZE,
         *,
         version_id: str | None = None,
-    ) -> AsyncIterator[bytes]:
+    ) -> AsyncByteStream:
         """Потоковое чтение объекта из S3 - multipart download."""
 
         params: dict[str, str] = {"Bucket": self._config.bucket, "Key": storage_key}
