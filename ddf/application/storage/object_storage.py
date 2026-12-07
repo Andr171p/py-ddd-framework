@@ -58,7 +58,7 @@ class ObjectStorage(Protocol):
         chunk_size: int = 5 * 1024 * 1024,
     ) -> None: ...
 
-    async def download_stream(
+    def download_stream(
         self,
         storage_key: str,
         chunk_size: int = 5 * 1024 * 1024,
