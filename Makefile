@@ -6,6 +6,9 @@ export NO_PROXY ?= 127.0.0.1,localhost
 
 .PHONY: lint format-check typecheck audit package-smoke test-unit test-integration test-integration-realtime test-e2e test-e2e-smoke test-e2e-rabbit test-e2e-dsl e2e-dsl-up e2e-dsl-down test-load test-load-headless test-load-dsl e2e-up e2e-down load-up load-down
 
+# orjson 3.12.0: no fixed version published yet; revisit when Fix Versions appear in pip-audit output
+AUDIT_IGNORE = PYSEC-2026-4403 PYSEC-2026-4404 PYSEC-2026-4405 PYSEC-2026-4406
+
 DSL_COMPOSE = tests/e2e/dsl/docker/compose.yaml
 UV_DSL = $(UV_TEST) --extra sqlalchemy --extra mongo
 
@@ -20,7 +23,7 @@ typecheck:
 
 audit:
 	uv export --frozen --all-extras --all-groups --no-emit-project -o requirements-audit.txt
-	uvx pip-audit --disable-pip --requirement requirements-audit.txt --progress-spinner off
+	uvx pip-audit --disable-pip --requirement requirements-audit.txt --progress-spinner off $(addprefix --ignore-vuln ,$(AUDIT_IGNORE))
 	uv run --no-project python -c "from pathlib import Path; Path('requirements-audit.txt').unlink(missing_ok=True)"
 
 package-smoke:
