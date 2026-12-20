@@ -8,6 +8,7 @@ from .multipart_storage import (
     UploadedMultipartPart,
 )
 from .object_storage import AsyncByteStream, AsyncReadable, ObjectMeta, ObjectStorage
+from .verification import StoredObjectRef, read_verified_bytes
 from .versioned_storage import ObjectVersion, VersionedStorage
 
 __all__ = [
@@ -22,11 +23,13 @@ __all__ = [
     "ObjectSizeLimitError",
     "ObjectStorage",
     "ObjectVersion",
+    "StoredObjectRef",
     "UploadedMultipartPart",
     "VersionedStorage",
     "build_content_disposition",
     "download_to",
     "local_object",
     "read_bytes",
+    "read_verified_bytes",
     "upload_file",
 ]
