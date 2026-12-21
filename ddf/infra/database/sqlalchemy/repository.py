@@ -55,6 +55,12 @@ class SqlAlchemyRepository[EntityT: Entity, ModelT: Base]:
         model = result.scalar_one_or_none()
         return None if model is None else self.data_mapper.from_model(model)
 
+    async def read_for_share(self, uid: UUID) -> EntityT | None:
+        stmt = select(self.model).where(self.model.id == uid).with_for_update(read=True)
+        result = await self._session.execute(stmt)
+        model = result.scalar_one_or_none()
+        return None if model is None else self.data_mapper.from_model(model)
+
     async def find(
         self,
         pagination: Pagination,
@@ -64,9 +70,7 @@ class SqlAlchemyRepository[EntityT: Entity, ModelT: Base]:
         stmt = select(self.model)
 
         if query:
-            stmt = stmt.where(
-                compile_filter(self.model, query, self.filter_whitelist, self.search),
-            )
+            stmt = stmt.where(compile_filter(self.model, query, self.filter_whitelist, self.search))
 
         return await paginate(
             session=self._session,
