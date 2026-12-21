@@ -74,7 +74,10 @@ async def read_bytes(
     version_id: str | None = None,
     max_bytes: int = 16 * 1024 * 1024,
 ) -> bytes:
-    """Читает небольшой объект с ограничением размера."""
+    """Читает небольшой объект с ограничением размера.
+
+    Выбрасывает ``NotFoundError`` если объекта нет.
+    """
 
     result = bytearray()
 

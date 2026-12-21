@@ -29,6 +29,7 @@ from .config import (
     MAX_PART_NUMBER,
     S3Config,
 )
+from .errors import is_missing_object_error, is_missing_upload_error
 
 
 class S3Client:
@@ -193,11 +194,8 @@ class S3Client:
                     version_id=response.get("VersionId") or version_id,
                 )
         except ClientError as exc:
-            code = exc.response["Error"]["Code"]
-
-            if code in {"404", "NoSuchKey", "NotFound"}:
+            if is_missing_object_error(exc):
                 raise NotFoundError(f"Object with key {storage_key!r} not found") from exc
-
             raise
 
     async def upload_stream(
@@ -284,7 +282,13 @@ class S3Client:
 
         try:
             client = await stack.enter_async_context(self.get_client())
-            response = await client.get_object(**params)
+
+            try:
+                response = await client.get_object(**params)
+            except ClientError as exc:
+                if is_missing_object_error(exc):
+                    raise NotFoundError(f"Object with key {storage_key!r} not found") from exc
+                raise
 
             body = response["Body"]
 
@@ -346,8 +350,7 @@ class S3Client:
                     MultipartUpload={"Parts": s3_parts},
                 )
         except ClientError as exc:
-            code = exc.response["Error"]["Code"]
-            if code in {"404", "NoSuchUpload"}:
+            if is_missing_upload_error(exc):
                 raise NotFoundError(
                     f"Multipart upload {upload_id!r} for key {storage_key!r} not found",
                 ) from exc
@@ -364,8 +367,7 @@ class S3Client:
                     UploadId=upload_id,
                 )
         except ClientError as exc:
-            code = exc.response["Error"]["Code"]
-            if code in {"404", "NoSuchUpload"}:
+            if is_missing_upload_error(exc):
                 raise NotFoundError(
                     f"Multipart upload {upload_id!r} for key {storage_key!r} not found",
                 ) from exc
@@ -391,8 +393,7 @@ class S3Client:
                         for part in page.get("Parts", [])
                     )
         except ClientError as exc:
-            code = exc.response["Error"]["Code"]
-            if code in {"404", "NoSuchUpload"}:
+            if is_missing_upload_error(exc):
                 raise NotFoundError(
                     f"Multipart upload {upload_id!r} for key {storage_key!r} not found",
                 ) from exc
