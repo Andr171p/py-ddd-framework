@@ -2,9 +2,9 @@ from typing import Any
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, func
+from sqlalchemy import DateTime, Index, func, text
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, synonym
 
 from ddf.infra.database.sqlalchemy import Base
 from ddf.infra.database.sqlalchemy.types import DatatimeTz, StrNull, UuidNull, UuidPk
@@ -12,6 +12,8 @@ from ddf.infra.database.sqlalchemy.types import DatatimeTz, StrNull, UuidNull, U
 
 class EventOrm(Base):
     __tablename__ = "stored_events"
+
+    id = synonym("event_id")
 
     event_id: Mapped[UuidPk]
     event_type: Mapped[str]
@@ -30,3 +32,21 @@ class EventOrm(Base):
 
     correlation_id: Mapped[UuidNull]
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+    __table_args__ = (
+        Index("ix_stored_events_entity", "entity_type", "entity_id", "event_id"),
+        Index(
+            "ix_stored_events_correlation",
+            "correlation_id",
+            "event_id",
+            postgresql_where=text("correlation_id IS NOT NULL"),
+        ),
+        Index(
+            "ix_stored_events_entity_id",
+            "entity_id",
+            "event_id",
+            postgresql_where=text("entity_id IS NOT NULL"),
+        ),
+        Index("ix_stored_events_event_type", "event_type", "event_id"),
+        Index("ix_stored_events_recorded_at", "recorded_at", "event_id"),
+    )
