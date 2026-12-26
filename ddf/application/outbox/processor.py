@@ -3,6 +3,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from time import perf_counter
 
+from ddf.application.context import use_context
 from ddf.application.events import EventPublisher, deserialize_event
 from ddf.application.uow import UnitOfWork
 
@@ -77,7 +78,10 @@ class OutboxProcessor:
             async def _publish_one(message: OutboxMessage) -> None:
                 try:
                     event = deserialize_event(message.type, message.payload)
-                    await self._publisher([event])
+
+                    with use_context(message.meta):
+                        await self._publisher([event])
+
                     message.mark_processed()
                     events_published.add(1)
                 except Exception as exc:

@@ -7,7 +7,10 @@ from functools import cache
 
 from pydantic import TypeAdapter
 
+from ddf.application.context import get_context_value
 from ddf.domain.events import Event
+
+from .envelope import EventEnvelope
 
 _EVENT_FIELDS: frozenset[str] = frozenset(field.name for field in fields(Event))
 
@@ -41,6 +44,24 @@ def serialize_event(event: Event) -> dict[str, Any]:
     """Сериализует полное состояние события в валидный JSON."""
 
     return _get_event_type_adapter(type(event)).dump_python(event, mode="json")
+
+
+def serialize_event_payload(event: Event) -> dict[str, Any]:
+    dumped = serialize_event(event)
+    return {k: v for k, v in dumped.items() if k not in _EVENT_FIELDS}
+
+
+def build_event_envelope(event: Event, *, producer: str) -> EventEnvelope[dict[str, Any]]:
+    raw_corr = get_context_value("correlation_id")
+    return EventEnvelope(
+        event_id=event.event_id,
+        event_type=event.event_type,
+        version=event.version,
+        producer=producer,
+        occurred_on=event.occurred_on,
+        correlation_id=str(raw_corr) if raw_corr is not None else None,
+        payload=serialize_event_payload(event),
+    )
 
 
 async def run_in_parallel[T](
