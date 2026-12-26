@@ -1,9 +1,8 @@
-import re
 from collections.abc import Sequence
 
-from faststream.rabbit import RabbitBroker
+from faststream.rabbit import ExchangeType, RabbitBroker, RabbitExchange
 
-from ddf.application.events import EventPublisher, run_in_parallel, run_in_sequence
+from ddf.application.events import EventPublisher, build_event_envelope, run_in_parallel, run_in_sequence
 from ddf.domain.events import Event
 
 from .config import RabbitConfig
@@ -13,19 +12,12 @@ def get_rabbit_routing_key(event: Event) -> str:
     """
     Определяет ключ маршрутизации на основе имени доменного события.
 
-    Преобразует CamelCase имя класса в lowercase с разделением точками,
-    убирая суффикс 'Event'.
+    Преобразует CamelCase имя класса в lowercase с разделением точками, убирая суффикс 'Event'.
 
-    Примеры преобразования:
-        - OrderCreatedEvent -> order.created.v1
-        - UserRegistered -> user.registered.v1
-        - PaymentProcessedEvent -> payment.processed.v2
-        - UserProfileUpdatedEvent -> user.profile.updated.v1
+    Формат преобразования: '<context>.<entity>.<fact>'
     """
 
-    name = event.__class__.__name__.removesuffix("Event")
-    separated = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", ".", name).lower()
-    return f"{separated}.v{event.version}"
+    return f"{event.event_type}.v{event.version}"
 
 
 def create_rabbit_publisher(
@@ -34,6 +26,7 @@ def create_rabbit_publisher(
     *,
     use_concurrent: bool = False,
     max_concurrent: int | None = None,
+    persist: bool = False,
 ) -> EventPublisher:
     """
     Фабрика для сборки EventPublisher под RabbitMQ.
@@ -46,13 +39,27 @@ def create_rabbit_publisher(
         max_concurrent: Максимальное количество одновременно выполняемых сетевых запросов
             к брокеру в параллельном режиме (лимит асинхронного семафора). Используется
             только при use_concurrent=True.
+        persist: Рекомендуется использовать ``True`` для Outbox и ``False`` для best-effort доставки.
 
     Returns:
         Callable (EventPublisher), готовую к интеграции в Application слой.
     """
 
+    exchange = RabbitExchange(config.exchange, type=ExchangeType.TOPIC, durable=True)
+
     async def publish(event: Event) -> None:
-        await broker.publish(event, queue=get_rabbit_routing_key(event), exchange=config.exchange)
+        if not event.is_public:
+            return
+
+        envelope = build_event_envelope(event, producer=config.producer)
+        await broker.publish(
+            envelope.model_dump(mode="json"),
+            exchange=exchange,
+            routing_key=get_rabbit_routing_key(event),
+            message_id=str(envelope.event_id),
+            correlation_id=envelope.correlation_id,
+            persist=persist,
+        )
 
     async def rabbit_publisher(events: Sequence[Event]) -> None:
         if not events:

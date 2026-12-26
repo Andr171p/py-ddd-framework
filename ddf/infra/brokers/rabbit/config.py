@@ -16,6 +16,8 @@ class RabbitConfig(BaseSettings):
     heartbeat: int = 30
     connection_timeout: float = 10.0
 
+    producer: str = Field(description="Сервис публикующий события")
+
     @property
     def uri(self) -> str:
         return (
