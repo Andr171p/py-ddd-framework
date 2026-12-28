@@ -6,7 +6,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, PositiveInt
 from pydantic.alias_generators import to_camel
 
 
-class EventEnvelope[T: dict[str, Any]](BaseModel):
+class EventEnvelope[T = dict[str, Any]](BaseModel):
     """Единый вид 'конверт' всех публичных событий."""
 
     model_config = ConfigDict(frozen=True, populate_by_name=True, alias_generator=to_camel)
