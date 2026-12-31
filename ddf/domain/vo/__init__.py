@@ -1,6 +1,6 @@
 from .email import Email
 from .full_name import FullName
-from .phone_number import PhoneNumber, RuPhoneNumber
+from .secret_hash import SecretHash
 from .username import Username
 
-__all__ = ["Email", "FullName", "PhoneNumber", "RuPhoneNumber", "Username"]
+__all__ = ["Email", "FullName", "SecretHash", "Username"]
