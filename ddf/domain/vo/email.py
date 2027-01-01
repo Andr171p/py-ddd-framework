@@ -31,13 +31,16 @@ class Email:
 
         if isinstance(other, str):
             try:
-                validation = validate_email(self.value, check_deliverability=False)
+                validation = validate_email(other, check_deliverability=False)
             except EmailNotValidError:
                 return False
             else:
                 return self.value == validation.normalized
 
         return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(self.value)
 
     @property
     def domain(self) -> str:
