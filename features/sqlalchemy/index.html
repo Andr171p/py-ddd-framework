@@ -6,17 +6,17 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Pythonic building blocks for domain-driven applications">
+        <meta name="description" content="Компоненты для асинхронных сервисов на Python">
       
       
       
-        <link rel="canonical" href="https://example.invalid/ddf/features/sqlalchemy/">
+        <link rel="canonical" href="https://andr171p.github.io/py-ddd-framework/features/sqlalchemy/">
       
       
-        <link rel="prev" href="../caching/">
+        <link rel="prev" href="../../concepts/events/">
       
       
-        <link rel="next" href="../event-store/">
+        <link rel="next" href="../mongo/">
       
       
         
@@ -78,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#sqlalchemy-" class="md-skip">
+        <a href="#sqlalchemy" class="md-skip">
           Перейти к содержанию
         </a>
       
@@ -193,6 +193,18 @@
       
     
     
+      <div class="md-header__source">
+        <a href="https://github.com/Andr171p/py-ddd-framework" title="Перейти к репозиторию" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    py-ddd-framework
+  </div>
+</a>
+      </div>
+    
   </nav>
   
 </header>
@@ -275,8 +287,17 @@
   
     
     
+      
+  
+  
+  
+    
+  
+  
+    
+    
       <li class="md-tabs__item md-tabs__item--active">
-        <a href="../crud/" class="md-tabs__link">
+        <a href="./" class="md-tabs__link">
           
   
   
@@ -284,6 +305,9 @@
 
         </a>
       </li>
+    
+  
+
     
   
 
@@ -378,6 +402,18 @@
     </a>
     DDF
   </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Andr171p/py-ddd-framework" title="Перейти к репозиторию" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    py-ddd-framework
+  </div>
+</a>
+    </div>
   
   <ul class="md-nav__list" data-md-scrollfix>
     
@@ -502,7 +538,7 @@
   <span class="md-ellipsis">
     
   
-    За 15 минут
+    Завершение загрузки за 15 минут
   
 
     
@@ -673,7 +709,7 @@
   <span class="md-ellipsis">
     
   
-    Сущности и Value Object
+    Сущности и объекты-значения
   
 
     
@@ -811,6 +847,188 @@
                 
   
   
+    
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4_1" id="__nav_4_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Данные и выборки
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Данные и выборки
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SQLAlchemy
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SQLAlchemy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Содержание">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Содержание
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Модель, преобразование и репозиторий
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Как два запроса изменяют одну строку
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mongo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MongoDB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
   
   
     <li class="md-nav__item">
@@ -898,6 +1116,97 @@
   
   
     <li class="md-nav__item">
+      <a href="../storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Файлы и S3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Кэш и конкурентный доступ
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Кэш и конкурентный доступ
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../caching/" class="md-nav__link">
         
   
@@ -905,7 +1214,7 @@
   <span class="md-ellipsis">
     
   
-    Кэширование
+    Кэширование и сериализация
   
 
     
@@ -923,44 +1232,17 @@
                 
   
   
-    
   
   
-  
-    <li class="md-nav__item md-nav__item--active">
-      
-      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
-      
-      
-        
-      
-      
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    SQLAlchemy
-  
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
-      <a href="./" class="md-nav__link md-nav__link--active">
+    <li class="md-nav__item">
+      <a href="../state-store/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    SQLAlchemy
+    Состояние и ревизии
   
 
     
@@ -969,63 +1251,129 @@
   
 
       </a>
-      
-        
+    </li>
+  
 
-<nav class="md-nav md-nav--secondary" aria-label="Содержание">
+              
+            
+              
+                
   
   
   
+  
+    <li class="md-nav__item">
+      <a href="../singleflight/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
     
   
+    Объединение запросов
   
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Содержание
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#orm-" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Базовая ORM-модель
-      
-    </span>
-  </a>
+
+    
+  </span>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#data-mapper" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Data Mapper
-      
-    </span>
-  </a>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#_1" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Репозиторий
-      
-    </span>
-  </a>
+
+      </a>
+    </li>
   
-</li>
-      
-    </ul>
+
+              
+            
+              
+                
   
-</nav>
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../limits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Лимиты нагрузки
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
       
     </li>
   
 
               
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    События и доставка
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    События и доставка
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
             
               
                 
@@ -1090,14 +1438,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../ai-routing/" class="md-nav__link">
+      <a href="../realtime/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    AI: маршрутизация моделей
+    WebSocket и доставка событий
   
 
     
@@ -1106,6 +1454,161 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Эксплуатация
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Эксплуатация
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../health/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Готовность сервиса
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Журналы, трассировка и метрики
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../keycloak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Проверка токенов Keycloak
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -1327,7 +1830,7 @@
   <span class="md-ellipsis">
     
   
-    Best practices
+    Устройство сервиса и тестов
   
 
     
@@ -1568,6 +2071,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai-routing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Архив маршрутизации моделей
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1602,32 +2133,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#orm-" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Базовая ORM-модель
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#data-mapper" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Data Mapper
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Репозиторий
+        Модель, преобразование и репозиторий
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Как два запроса изменяют одну строку
       
     </span>
   </a>
@@ -1650,58 +2170,84 @@
                   
 
 
+  
+  
 
-<h1 id="sqlalchemy-">SQLAlchemy-интеграция<a class="headerlink" href="#sqlalchemy-" title="Permanent link">&para;</a></h1>
-<p>Интеграция рассчитана на SQLAlchemy 2.x в async-режиме. Она сохраняет разделение между доменной сущностью и ORM-моделью через Data Mapper.</p>
-<h2 id="orm-">Базовая ORM-модель<a class="headerlink" href="#orm-" title="Permanent link">&para;</a></h2>
-<p>Наследуйте таблицу от <code>Base</code>. Она добавляет UUIDv7 primary key и временные метки с часовым поясом.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.orm</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapped</span><span class="p">,</span> <span class="n">mapped_column</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">ddf.infra.database.sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">Base</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+
+<h1 id="sqlalchemy">SQLAlchemy и конкурентные изменения<a class="headerlink" href="#sqlalchemy" title="Permanent link">&para;</a></h1>
+<p>Установите набор зависимостей <code>sqlalchemy</code>. Адаптеры DDF работают с <code>AsyncSession</code>. Приложение создаёт движок, управляет сессиями и выполняет миграции.</p>
+<h2 id="_1">Модель, преобразование и репозиторий<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<p>Пример описывает пользователя одновременно в терминах приложения и базы. Домен работает с <code>Email</code>, таблица хранит строку. В обеих моделях есть поле <code>version</code> для проверки конкурентных изменений.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.orm</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapped</span><span class="p">,</span> <span class="n">mapped_column</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="k">class</span><span class="w"> </span><span class="nc">UserRow</span><span class="p">(</span><span class="n">Base</span><span class="p">):</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">__tablename__</span> <span class="o">=</span> <span class="s2">"users"</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">email</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">unique</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">status</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="s2">"active"</span><span class="p">)</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">ddf.domain.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Entity</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">ddf.domain.vo</span><span class="w"> </span><span class="kn">import</span> <span class="n">Email</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">ddf.infra.database.sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">Base</span><span class="p">,</span> <span class="n">DataMapper</span><span class="p">,</span> <span class="n">EntityMixin</span><span class="p">,</span> <span class="n">SqlAlchemyRepository</span><span class="p">,</span> <span class="n">update_versioned</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="nd">@dataclass</span><span class="p">(</span><span class="n">kw_only</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="k">class</span><span class="w"> </span><span class="nc">User</span><span class="p">(</span><span class="n">Entity</span><span class="p">):</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">email</span><span class="p">:</span> <span class="n">Email</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">status</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"active"</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="n">version</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="k">class</span><span class="w"> </span><span class="nc">UserRow</span><span class="p">(</span><span class="n">EntityMixin</span><span class="p">,</span> <span class="n">Base</span><span class="p">):</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    <span class="n">__tablename__</span> <span class="o">=</span> <span class="s2">"users"</span>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>    <span class="n">email</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">unique</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>    <span class="n">status</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>    <span class="n">version</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>
+</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>
+</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="k">class</span><span class="w"> </span><span class="nc">UserMapper</span><span class="p">(</span><span class="n">DataMapper</span><span class="p">[</span><span class="n">User</span><span class="p">,</span> <span class="n">UserRow</span><span class="p">]):</span>
+</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">to_model</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">entity</span><span class="p">:</span> <span class="n">User</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">UserRow</span><span class="p">:</span>
+</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>        <span class="k">return</span> <span class="n">UserRow</span><span class="p">(</span>
+</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>            <span class="nb">id</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">email</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">entity</span><span class="o">.</span><span class="n">email</span><span class="p">),</span> <span class="n">status</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">status</span><span class="p">,</span>
+</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>            <span class="n">created_at</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">created_at</span><span class="p">,</span> <span class="n">updated_at</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">updated_at</span><span class="p">,</span>
+</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>            <span class="n">deleted_at</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">deleted_at</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">version</span><span class="p">,</span>
+</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>        <span class="p">)</span>
+</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>
+</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">from_model</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="n">UserRow</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">User</span><span class="p">:</span>
+</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>        <span class="k">return</span> <span class="n">User</span><span class="p">(</span>
+</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>            <span class="nb">id</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">email</span><span class="o">=</span><span class="n">Email</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">email</span><span class="p">),</span> <span class="n">status</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">status</span><span class="p">,</span>
+</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>            <span class="n">created_at</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">created_at</span><span class="p">,</span> <span class="n">updated_at</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">updated_at</span><span class="p">,</span>
+</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>            <span class="n">deleted_at</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">deleted_at</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">version</span><span class="p">,</span>
+</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>        <span class="p">)</span>
+</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>
+</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>
+</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="k">class</span><span class="w"> </span><span class="nc">UserRepository</span><span class="p">(</span><span class="n">SqlAlchemyRepository</span><span class="p">[</span><span class="n">User</span><span class="p">,</span> <span class="n">UserRow</span><span class="p">]):</span>
+</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a>    <span class="n">model</span> <span class="o">=</span> <span class="n">UserRow</span>
+</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a>    <span class="n">data_mapper</span> <span class="o">=</span> <span class="n">UserMapper</span><span class="p">()</span>
+</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a>    <span class="n">filter_whitelist</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"email"</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">,</span> <span class="s2">"createdAt"</span><span class="p">)</span>
+</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a>
+</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">entity</span><span class="p">:</span> <span class="n">User</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a>        <span class="k">await</span> <span class="n">update_versioned</span><span class="p">(</span>
+</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">_session</span><span class="p">,</span> <span class="n">entity</span><span class="p">,</span> <span class="n">data_mapper</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">data_mapper</span><span class="p">,</span> <span class="n">model_cls</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">model</span>
+</span><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a>        <span class="p">)</span>
 </span></code></pre></div>
-<p><code>Base</code> задаёт server default <code>uuid_generate_v7()</code>. Убедитесь, что PostgreSQL умеет выполнить эту функцию до миграции: на разных версиях сервера/расширениях её доступность отличается. В приложении default использует <code>uuid.uuid7()</code> из Python 3.14.</p>
-<h2 id="data-mapper">Data Mapper<a class="headerlink" href="#data-mapper" title="Permanent link">&para;</a></h2>
-<p>Mapper — тонкий явный перевод между двумя моделями. Он не должен содержать правила бизнеса, но это лучшее место для преобразования Value Object, enum и вложенных представлений.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">ddf.infra.database.sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataMapper</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">UserMapper</span><span class="p">(</span><span class="n">DataMapper</span><span class="p">[</span><span class="n">User</span><span class="p">,</span> <span class="n">UserRow</span><span class="p">]):</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">to_model</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">entity</span><span class="p">:</span> <span class="n">User</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">UserRow</span><span class="p">:</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>        <span class="k">return</span> <span class="n">UserRow</span><span class="p">(</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>            <span class="nb">id</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">email</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">entity</span><span class="o">.</span><span class="n">email</span><span class="p">),</span> <span class="n">status</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">status</span><span class="p">,</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>            <span class="n">created_at</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">created_at</span><span class="p">,</span> <span class="n">updated_at</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">updated_at</span><span class="p">,</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>            <span class="n">deleted_at</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">deleted_at</span><span class="p">,</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="p">)</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">from_model</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="n">UserRow</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">User</span><span class="p">:</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>        <span class="k">return</span> <span class="n">User</span><span class="p">(</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>            <span class="nb">id</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">email</span><span class="o">=</span><span class="n">Email</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">email</span><span class="p">),</span> <span class="n">status</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">status</span><span class="p">,</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>            <span class="n">created_at</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">created_at</span><span class="p">,</span> <span class="n">updated_at</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">updated_at</span><span class="p">,</span>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>            <span class="n">deleted_at</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">deleted_at</span><span class="p">,</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>        <span class="p">)</span>
-</span></code></pre></div>
-<p>Проверяйте mapper round-trip отдельным тестом: <code>from_model(to_model(entity))</code> должен сохранять значимые поля. События обычно не сохраняют и не восстанавливают — это очередь текущего экземпляра агрегата.</p>
-<h2 id="_1">Репозиторий<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">ddf.infra.database.sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">SqlAlchemyRepository</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">UserRepository</span><span class="p">(</span><span class="n">SqlAlchemyRepository</span><span class="p">[</span><span class="n">User</span><span class="p">,</span> <span class="n">UserRow</span><span class="p">]):</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">model</span> <span class="o">=</span> <span class="n">UserRow</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">data_mapper</span> <span class="o">=</span> <span class="n">UserMapper</span><span class="p">()</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="n">filter_whitelist</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"email"</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">,</span> <span class="s2">"createdAt"</span><span class="p">)</span>
-</span></code></pre></div>
-<p>Передайте экземпляр <code>AsyncSession</code> в конструктор. Методы <code>create()</code> и <code>update()</code> не делают commit; транзакцией управляет Unit of Work/dispatcher. <code>create()</code> делает <code>flush</code>, чтобы вернуть сущность, отражающую сгенерированные БД значения.</p>
-<p>Для полнотекстового поиска присвойте <code>search</code> функции <code>Callable[[str], ColumnElement[bool]]</code>, например <code>lambda query: UserRow.search_vector.op("@@")(func.plainto_tsquery(query))</code> для PostgreSQL. Конкретное выражение остаётся инфраструктурным, так как зависит от БД и индексов.</p>
-<div class="admonition warning">
-<p class="admonition-title">Не смешивайте модели</p>
-<p>Не возвращайте <code>UserRow</code> из use case и не передавайте доменный <code>User</code> в SQLAlchemy relationship. ORM-модель отражает схему хранения и жизненный цикл сессии; доменная модель отражает правила. Data Mapper делает эту стоимость явной и локальной.</p>
+<p><code>Base</code> даёт реестр моделей. Именно <code>EntityMixin</code> добавляет первичный ключ <code>id</code> и метки <code>created_at</code>, <code>updated_at</code>, <code>deleted_at</code>. Для генерации UUIDv7 в Python используется <code>uuid.uuid7</code>. В схеме задано значение по умолчанию <code>uuid_generate_v7()</code>. До создания таблицы убедитесь, что в PostgreSQL есть функция с таким именем, или задайте собственный столбец <code>id</code>.</p>
+<p>Проверьте преобразование модели в обе стороны. Особое внимание уделите версиям, временным меткам и необязательным полям. <code>create</code> записывает объект через <code>flush</code> и возвращает сущность, восстановленную из строки. События создания остаются в исходном объекте. Передайте именно его в <code>save_events_to_outbox</code>.</p>
+<p>Встроенные <code>find</code> и <code>read</code> сами не исключают удалённые записи и не ограничивают выборку организацией. Условия доступа должны применяться независимо от параметров <a href="../dsl/">фильтра</a>. Для списка со сложным составом полей может быть проще написать отдельную функцию чтения.</p>
+<h2 id="_2">Как два запроса изменяют одну строку<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Редкие конфликты</label><label for="__tabbed_1_2">Нужна блокировка строки</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>Два редактора открыли профиль версии 7. Первый сохраняет изменения и получает версию 8. Второй по-прежнему передаёт версию 7. В приведённом выше <code>update</code> запрос содержит условия на <code>id</code> и <code>version</code>. Если строка исчезла или успела измениться, возникает <code>ConcurrentModificationError</code> из <code>ddf.application.exceptions</code>.</p>
+<p>Откатите транзакцию. Для интерактивного редактирования верните конфликт и предложите обновить данные. Если между открытием формы и сохранением проходит время, клиент должен передать ожидаемую версию, которую нужно сопоставить с загруженной. Повторное чтение только во время сохранения не выявит изменений, произошедших до запроса.</p>
+<p><code>update_versioned</code> меняет версию и <code>updated_at</code> объекта ещё до фиксации. После отката перечитайте данные. Метод обновляет подходящие столбцы, а не связи ORM. Управляемые другой операцией поля исключите через <code>exclude=frozenset({"last_seen_at"})</code>. Базовый <code>update</code> использует <code>merge</code> без проверки версии.</p>
 </div>
+<div class="tabbed-block">
+<p>Когда решение зависит от текущего состояния строки, загрузите её через <code>read_for_update</code> в начале короткой транзакции. Например, в Messenger (<code>infra/database/repositories/conversations.py</code>) при выдаче очередного номера события блокируется запись конкретного чата. Два запроса к одному чату ждут друг друга, разные чаты не делят эту строку.</p>
+<p><code>read_for_share</code> удерживает разделяемую блокировку. Для распределения работы между процессами есть <code>read_for_update(uid, skip_locked=True)</code>. В этом режиме <code>None</code> может означать, что строку занял соседний процесс. Для проверки существования ресурса такой ответ неоднозначен.</p>
+</div>
+</div>
+</div>
+<p>Не выполняйте длительную загрузку файла или сетевой запрос под блокировкой. Если меняете несколько строк, выбирайте их в одинаковом порядке во всех командах. Подробнее о <a href="../../concepts/persistence/">границе транзакции</a>.</p>
 
 
 

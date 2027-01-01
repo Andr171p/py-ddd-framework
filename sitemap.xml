@@ -1,111 +1,147 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
-         <loc>https://example.invalid/ddf/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/best-practices/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/best-practices/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/concepts/architecture/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/concepts/architecture/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/concepts/context/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/concepts/context/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/concepts/entities/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/concepts/entities/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/concepts/events/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/concepts/events/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/concepts/persistence/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/concepts/persistence/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/decisions/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/decisions/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/decisions/0001-use-uuidv7/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/decisions/0001-use-uuidv7/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/decisions/0002-pythonic-ddd/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/decisions/0002-pythonic-ddd/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/decisions/0003-data-mapper/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/decisions/0003-data-mapper/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/decisions/0004-events-after-commit/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/decisions/0004-events-after-commit/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/decisions/adr-summary/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/decisions/adr-summary/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/features/ai-routing/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/features/ai-routing/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/features/caching/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/features/caching/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/features/crud/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/features/crud/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/features/dsl/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/features/dsl/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/features/event-store/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/features/event-store/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/features/outbox/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/features/health/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/features/pagination/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/features/keycloak/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/features/sqlalchemy/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/features/limits/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/getting-started/installation/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/features/mongo/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/getting-started/project-structure/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/features/observability/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/getting-started/quickstart/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/features/outbox/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/recipes/cached-repository/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/features/pagination/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/recipes/dsl-endpoint/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/features/realtime/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
-         <loc>https://example.invalid/ddf/recipes/transactional-outbox/</loc>
-         <lastmod>2026-09-19</lastmod>
+         <loc>https://andr171p.github.io/py-ddd-framework/features/singleflight/</loc>
+         <lastmod>2027-01-01</lastmod>
+    </url>
+    <url>
+         <loc>https://andr171p.github.io/py-ddd-framework/features/sqlalchemy/</loc>
+         <lastmod>2027-01-01</lastmod>
+    </url>
+    <url>
+         <loc>https://andr171p.github.io/py-ddd-framework/features/state-store/</loc>
+         <lastmod>2027-01-01</lastmod>
+    </url>
+    <url>
+         <loc>https://andr171p.github.io/py-ddd-framework/features/storage/</loc>
+         <lastmod>2027-01-01</lastmod>
+    </url>
+    <url>
+         <loc>https://andr171p.github.io/py-ddd-framework/getting-started/installation/</loc>
+         <lastmod>2027-01-01</lastmod>
+    </url>
+    <url>
+         <loc>https://andr171p.github.io/py-ddd-framework/getting-started/project-structure/</loc>
+         <lastmod>2027-01-01</lastmod>
+    </url>
+    <url>
+         <loc>https://andr171p.github.io/py-ddd-framework/getting-started/quickstart/</loc>
+         <lastmod>2027-01-01</lastmod>
+    </url>
+    <url>
+         <loc>https://andr171p.github.io/py-ddd-framework/recipes/cached-repository/</loc>
+         <lastmod>2027-01-01</lastmod>
+    </url>
+    <url>
+         <loc>https://andr171p.github.io/py-ddd-framework/recipes/dsl-endpoint/</loc>
+         <lastmod>2027-01-01</lastmod>
+    </url>
+    <url>
+         <loc>https://andr171p.github.io/py-ddd-framework/recipes/transactional-outbox/</loc>
+         <lastmod>2027-01-01</lastmod>
     </url>
 </urlset>
