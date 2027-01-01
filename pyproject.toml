@@ -10,6 +10,7 @@ include = ["ddf", "ddf.*"]
 "ddf.ratelimit.redis" = ["scripts/*.lua"]
 "ddf.infra.limits.concurrency.redis" = ["scripts/*.lua"]
 "ddf.infra.state.redis" = ["scripts/*.lua"]
+"ddf.infra.concurrency.singleflight.redis" = ["scripts/*.lua"]
 
 [project]
 name = "py-ddd-framework"
