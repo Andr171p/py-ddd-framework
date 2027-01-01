@@ -1,81 +1,134 @@
-# За 15 минут
+# Завершение загрузки за 15 минут
 
-Ниже — маленький, но не игрушечный агрегат задачи. Он показывает ключевую границу: модель меняет себя сама, а доставка и хранение остаются снаружи.
+Браузер отправил файл и запросил завершение загрузки. Сервер принял запрос, но браузер не дождался ответа и отправил его повторно. Как избежать двух заданий на обработку файла? А если во второй раз браузер передал другой список частей?
 
-## 1. Опишите доменную модель
+В DIOS Media эти решения принимает `UploadSession.request_completion`. Соберём упрощённую версию без сервера, базы данных и брокера. Предположим, что клиент уже передал части в хранилище и получил для каждой строковый идентификатор содержимого (ETag).
+
+## Задайте правило
+
+| Что пришло | Ответ модели |
+|---|---|
+| Первый полный набор частей | Запомнить набор и зарегистрировать событие |
+| Те же части в произвольном порядке | Подтвердить повтор без нового события |
+| Другие части после принятия запроса | Сообщить о конфликте |
+| Пропущенный или повторный номер части | Отклонить запрос до изменения состояния |
+
+После [установки](installation.md) сохраните следующий блок в файл `demo.py`.
 
 ```python
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import ClassVar
+from uuid import UUID
 
 from ddf.domain.events import Event
+from ddf.domain.exceptions import InvariantViolationError, InvalidStateError
 from ddf.domain.models import AggregateRoot
 
 
-@dataclass(frozen=True)
-class TaskCompleted(Event):
-    event_type = "tasks.task-completed"
-    task_id: str = ""
+type Parts = tuple[tuple[int, str], ...]
 
 
-@dataclass
-class Task(AggregateRoot):
-    title: str = ""
-    completed_at: datetime | None = None
+@dataclass(frozen=True, kw_only=True)
+class CompletionRequested(Event):
+    event_type: ClassVar[str] = "demo.upload.completion_requested"
+    upload_id: UUID
 
-    def complete(self) -> None:
-        if self.completed_at is not None:
-            return  # операция идемпотентна для данного сценария
 
-        self.completed_at = datetime.now(UTC)
-        self.register_event(TaskCompleted(task_id=str(self.id)))
+@dataclass(eq=False, kw_only=True)
+class Upload(AggregateRoot):
+    part_count: int
+    accepted: Parts | None = None
+
+    def request_completion(self, parts: Parts, *, now: datetime) -> bool:
+        ordered = tuple(sorted(parts))
+        if self.accepted is not None:
+            if self.accepted != ordered:
+                raise InvalidStateError("Другой набор частей уже принят")
+            return False
+
+        numbers = tuple(number for number, _ in ordered)
+        if self.part_count < 1 or numbers != tuple(range(1, self.part_count + 1)):
+            raise InvariantViolationError("Проверьте номера частей")
+
+        self.accepted = ordered
+        self.updated_at = now
+        self.register_event(CompletionRequested(upload_id=self.id, occurred_on=now))
+        return True
+
+
+def main() -> None:
+    upload = Upload(part_count=2)
+    parts = ((2, "etag-b"), (1, "etag-a"))
+    for request in (parts, parts[::-1], ((1, "etag-a"), (2, "etag-c"))):
+        try:
+            changed = upload.request_completion(request, now=datetime.now(UTC))
+        except InvalidStateError as error:
+            print(error.message)
+            continue
+
+        events = [event.event_type for event in upload.collect_events()]
+        print(changed, events)
+
+
+if __name__ == "__main__":
+    main()
 ```
 
-`Task` хранит инвариант и фиксирует факт, важный для других частей системы. Он не вызывает брокер и не делает `commit`.
+## Проверьте результат
 
-## 2. Сформируйте use case
+```shell
+uv run python demo.py
+```
+
+```text
+True ['demo.upload.completion_requested']
+False []
+Другой набор частей уже принят
+```
+
+При первом вызове модель сортирует пары по номеру и запоминает результат. При повторе порядок пар меняется, но после сортировки набор совпадает. В третьем запросе ETag второй части изменился. Если бы мы проверяли только факт предыдущего запроса, клиент получил бы подтверждение на другой файл.
+
+`register_event` кладёт событие в память объекта. Итератор `collect_events()` извлекает события по мере обхода. В демонстрации мы выводим их в терминал. В приложении эту очередь прочитает код сохранения событий, поэтому не обходите её заранее для отладки.
+
+## Проверьте отказ
+
+Добавьте в соседний файл `test_demo.py` проверку того, что после ошибки клиент может исправить запрос.
 
 ```python
-from uuid import UUID
+from datetime import UTC, datetime
 
-from ddf.application.events import EventDispatcher
-from ddf.application.repositories import Repository
-from ddf.application.utils import get_or_raise_not_found
+import pytest
+
+from demo import Upload
+from ddf.domain.exceptions import InvariantViolationError
 
 
-async def complete_task(
-    task_id: UUID,
-    repository: Repository[Task],
-    dispatch: EventDispatcher,
-) -> Task:
-    task = await get_or_raise_not_found(repository.read, task_id, Task)
-    task.complete()
-    await repository.update(task)
-    await dispatch(task)
-    return task
+def test_missing_part_can_be_retried():
+    upload = Upload(part_count=2)
+    now = datetime.now(UTC)
+    with pytest.raises(InvariantViolationError):
+        upload.request_completion(((2, "b"),), now=now)
+
+    assert upload.accepted is None
+    assert list(upload.collect_events()) == []
+    assert upload.request_completion(((1, "a"), (2, "b")), now=now)
+    assert len(list(upload.collect_events())) == 1
 ```
 
-Диспетчер собирает накопленные события, при наличии event store записывает их, делает `commit`, а затем передаёт события publisher-у. Подробнее — в [разделе о событиях](../concepts/events.md).
-
-## 3. Подключите транспорт
-
-```python
-from fastapi import APIRouter, Depends
-from uuid import UUID
-
-router = APIRouter()
-
-
-@router.post("/tasks/{task_id}/complete")
-async def complete(task_id: UUID, service=Depends(get_complete_task_service)):
-    task = await service(task_id)
-    return {"id": str(task.id), "completedAt": task.completed_at}
+```shell
+uv run --with pytest python -m pytest -q test_demo.py
 ```
 
-`get_complete_task_service` — composition root: здесь приложение передаёт use case конкретные реализации репозитория, Unit of Work и publisher-а. HTTP-контроллеру не нужно знать об SQLAlchemy.
+## Что меняется при работе через HTTP
 
-!!! warning "Порядок важен"
+В примере оба запроса приходят в один объект. Два процесса API могут одновременно получить из базы две копии загрузки с `accepted=None`. Тогда **оба** вызова вернут `True`. Условия в Python не защищают от такой гонки.
 
-    Сначала измените агрегат, затем сохраните его и только после этого передавайте в `EventDispatcher`. `collect_events()` извлекает события из объекта, поэтому повторный вызов без нового `register_event()` ничего не опубликует.
+В приложении зафиксируйте изменение и событие в одной транзакции.
 
-Дальше: [сущности и Value Object](../concepts/entities.md), [репозитории и Unit of Work](../concepts/persistence.md).
+1. В `application` проверьте владельца загрузки и прочитайте актуальную запись с блокировкой через `read_for_update`. При редких конфликтах можно использовать проверку версии при записи.
+2. Передайте модели пары из запроса и текущее время. Если метод вернул `False`, верните уже принятое состояние, завершив транзакцию и освободив блокировку.
+3. При `True` сохраните загрузку и перенесите её события в [outbox](../features/outbox.md) через `save_events_to_outbox`. Оба хранилища должны работать в одной сессии БД. Зафиксируйте изменения один раз.
+4. Отдельный обработчик сверит части с хранилищем и завершит сборку файла. До этого момента клиенту можно сообщить, что запрос принят. Обработчик должен переносить повторную доставку одного события.
+
+Как разделить код между пакетами, показано в [структуре проекта](project-structure.md). Пример проверки двух одновременных запросов есть в [рекомендациях по тестированию](../best-practices/index.md).

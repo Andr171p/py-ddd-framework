@@ -1,81 +1,74 @@
-# Observability
+# Журналы, трассировка и метрики
 
-DDF следует OpenTelemetry-first модели: каркас пишет телеметрию через **API**, а SDK, экспортёры и auto-instrumentation подключаются optional extra.
+У пользователя загрузка завершилась, но обработка не началась. Сначала найдите запрос по `X-Request-ID`. Затем по [идентификатору операции](../concepts/context.md) проверьте запись outbox. Если задержки есть и у других заданий, сравните возраст сообщений и число ошибок отправки.
 
-## Установка
-
-Базовый пакет зависит только от `opentelemetry-api`. Метрики и `trace_id` в логах работают даже без SDK (instruments / spans становятся no-op).
-
-```shell
-# экспорт OTLP + FastAPI instrumentation
-uv sync --extra observability
-```
-
-В приложении:
+## Подключить к FastAPI
 
 ```python
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from ddf.api.logging import LoggingConfig, RequestLoggingMiddleware, configure_logging
 from ddf.api.observability import ObservabilityConfig, configure_observability, instrument_fastapi
 
-runtime = configure_observability(ObservabilityConfig(enabled=True))
+configure_logging(LoggingConfig())
+runtime = configure_observability(ObservabilityConfig())
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        yield
+    finally:
+        if runtime is not None:
+            runtime.shutdown()
+
+
+app = FastAPI(lifespan=lifespan)
+app.add_middleware(RequestLoggingMiddleware)
 instrument_fastapi(app, runtime=runtime)
 ```
 
-Нужны `OTEL_SERVICE_NAME` и endpoint экспортёра (`OTEL_EXPORTER_OTLP_*`). `OBSERVABILITY_ENABLED=false` или `OTEL_SDK_DISABLED=true` оставляют процесс без providers.
+=== "Локальная разработка"
 
-## Как устроены метрики
+    По умолчанию `LOG_LEVEL=INFO`, `LOG_FORMAT=console`, `OBSERVABILITY_ENABLED=false`. Работает журнал запросов. При отключённой телеметрии `configure_observability` возвращает `None`. Без настроенного SDK показатели не экспортируются.
 
-Instruments создаются один раз на уровне Python-модуля рядом с подсистемой (`application/*/metrics.py`, `ratelimit/metrics.py`) и вызываются в hot path. Отдельные wrapper-классы вроде `RealtimeMetrics` не нужны — это рекомендуемый подход OpenTelemetry.
+=== "Развёртывание с коллектором"
 
-Для outbox gauges `events.pending` и `oldest_event.age` callback читает **process-local snapshot**. Worker / processor обновляет его через `record_backlog()`; SQL/Mongo в callback не выполняется.
+    Подключите [дополнение](../getting-started/installation.md) `observability` и укажите адрес доступного из приложения коллектора OTLP по HTTP.
 
-```python
-from ddf.application.outbox.metrics import record_backlog
+    ```text
+    LOG_FORMAT=json
+    OBSERVABILITY_ENABLED=true
+    OTEL_SERVICE_NAME=media-api
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+    ```
 
-# опциональная diagnostic-операция в своём цикле
-record_backlog(pending=42, oldest_age_seconds=3.5)
-```
+    Вызывайте `configure_observability` один раз на процесс. Функция устанавливает глобальные поставщики метрик и трассировок. Повторная настройка или конфликт с уже подключённым SDK приводит к ошибке. `OTEL_SDK_DISABLED=true` отключает настройку.
 
-Пустой batch в `OutboxProcessor` сбрасывает snapshot в `pending=0`, `oldest_age=0`. Ненулевой batch обновляет age по `min(occurred_on)` захваченных сообщений; полный размер backlog задавайте сами через `record_backlog(pending=...)`.
+## Как читать журнал
 
-## Каталог метрик
+`RequestLoggingMiddleware` добавляет `request.state.request_id` и заголовок `X-Request-ID` в ответ. По умолчанию идентификатор генерирует сервис. `trust_request_id=True` имеет смысл за шлюзом, который сам назначает этот заголовок. Если заголовок повторён или не прошёл проверку формата, идентификатор будет сгенерирован заново.
 
-Префикс имени: `ddf.<module>.…`.
+Для потокового ответа важна разница между отправкой заголовков и завершением тела. У запроса может быть код 200 и исход `disconnected`. Это означает, что приложение заметило отключение до окончания ответа. `incomplete` обозначает выход без последнего фрагмента, `failed` — исключение, `cancelled` — отмену задачи. Длительность в журнале измеряется в миллисекундах.
 
-| Модуль | Метрика | Тип |
-| --- | --- | --- |
-| Realtime | `connections.active` | UpDownCounter |
-| Realtime | `connections.accepted` | Counter |
-| Realtime | `connections.rejected` | Counter (`reason`) |
-| Realtime | `connections.closed` | Counter |
-| Realtime | `connection.duration` | Histogram |
-| Realtime | `messages.sent` | Counter |
-| Realtime | `messages.received` | Counter |
-| Realtime | `queue.overflows` | Counter (`policy`) |
-| Outbox | `events.published` | Counter |
-| Outbox | `publish.failures` | Counter |
-| Outbox | `publish.retries` | Counter |
-| Outbox | `events.pending` | ObservableGauge |
-| Outbox | `oldest_event.age` | ObservableGauge |
-| Outbox | `batch.size` | Histogram |
-| Outbox | `batch.duration` | Histogram |
-| Rate Limit | `decisions` | Counter (`algorithm`, `outcome`) |
-| Rate Limit | `decision.duration` | Histogram (`algorithm`) |
+Успешные обращения к `/metrics` и [проверкам готовности](health.md) по умолчанию исключены из журнала запросов. Ответ 503 остаётся видимым. При наличии активного контекста трассировки в записях появляются `trace_id`, `span_id` и `trace_sampled`.
 
-Планируются постепенно: Storage, Repository, UoW, Messaging — в том же стиле colocated instruments.
+## Какие показатели смотреть вместе
 
-### Атрибуты
+| Вопрос | Метрики | Интерпретация |
+|---|---|---|
+| Успевает ли отправитель outbox? | `ddf.outbox.oldest_event.age`, `events.pending`, `publish.failures`, `publish.retries` | Рост возраста вместе с повторами указывает на проблему доставки. Проверьте получателя и задержку повторов |
+| Насколько заполнены порции? | `ddf.outbox.batch.size`, `batch.duration`, `events.published` | Полные порции при растущем возрасте дают повод проверить пропускную способность |
+| Почему клиент перестал получать сообщения? | `ddf.realtime.queue.overflows`, `messages.sent`, `messages.received` | Проверьте политику переполнения и скорость чтения клиента |
+| Почему отклоняются подключения? | `ddf.realtime.connections.rejected`, `connections.active`, `connections.accepted`, `connections.closed`, `connection.duration` | Разделите отказы по `reason` и проверьте, как освобождаются слоты |
+| Что происходит с ограничителем? | `ddf.rate_limit.decisions`, `decision.duration` | Сравните долю отказов по `outcome` со временем проверки по `algorithm` |
+| Объединяются ли запросы? | `ddf.singleflight.calls`, `duration`, `result.size`, `failures`, `pubsub.reconnects` | Сравнивайте `leader` и `follower` отдельно по `backend`. В Redis-версии сначала срабатывает локальное объединение |
 
-- `connections.rejected.reason`: `rate_limit` \| `connection_limit` \| `unavailable`
-- `queue.overflows.policy`: `disconnect` \| `drop_oldest` \| `block`
-- `rate_limit.decisions.outcome`: `allowed` \| `rejected`
-- `rate_limit.*.algorithm`: `token_bucket` \| `sliding_window` \| `fixed_window`
+В каждой строке префикс первой метрики относится и к последующим. Например, полное имя счётчика повторов — `ddf.outbox.publish.retries`.
 
-## Слои
+!!! note "Размер очереди outbox"
+    Показатели очереди читаются из памяти процесса. Сбор метрик не выполняет запрос к БД. Пустая порция сбрасывает значения, а возраст при обработке зависит от захваченных сообщений. Если нужен размер всей очереди, получите его отдельным запросом с подходящей периодичностью и вызовите `record_backlog(pending=count, oldest_age_seconds=age)` из `ddf.application.outbox.metrics`. Несколько процессов могут видеть одну очередь, поэтому суммирование их оценок даст завышенное число.
 
-| Слой | Ответственность |
-| --- | --- |
-| `ddf.infra.observability` | config / `configure_observability` / runtime |
-| `ddf.api.observability` | FastAPI instrumentation |
-| colocated `metrics.py` | доменные / инфраструктурные counters рядом с кодом |
-
-Core DDF никогда не импортирует `opentelemetry.sdk` на import-path публичных модулей: SDK подтягивается лениво внутри `configure_observability` / `instrument_fastapi`.
+Для меток выбирайте конечные наборы значений, например тип операции и результат. Идентификатор файла нужен при поиске конкретного запроса в журнале. В метриках он создаст отдельный временной ряд для каждого файла.

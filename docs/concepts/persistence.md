@@ -1,58 +1,43 @@
 # Репозитории и Unit of Work
 
-Репозиторий даёт прикладному слою коллекционное представление агрегатов. Он прячет SQL, сессию и формат хранения, но не должен становиться универсальным запросником со строками SQL из контроллера.
+Репозиторий загружает и сохраняет сущности. `UnitOfWork` объединяет записи нескольких репозиториев в одну транзакцию. Например, при завершении загрузки нужно одновременно создать медиаобъект, закрыть сеанс и записать сообщение о готовности. Если любая запись завершится ошибкой, нужна возможность отменить все три изменения.
 
-## Контракт репозитория
+## Какой контракт выбрать
 
-`ddf.application.repositories.Repository[EntityT]` задаёт асинхронные операции:
+| Требование | Метод |
+| --- | --- |
+| Загрузить объект по UUID | `Repository.read(uid)` возвращает сущность или `None` |
+| Превратить отсутствие в ошибку | `get_or_raise_not_found(repo.read, uid, EntityType)` из `ddf.application.utils` |
+| Получить объекты по списку UUID | `get_by_ids(ids)` возвращает кортеж. Порядок входных ID не гарантирован |
+| Показать список | `find(pagination, query=None, sort=None)` возвращает [страницу](../features/pagination.md) |
+| Проверить наличие | `exists(uid)`. Между проверкой и записью состояние может измениться |
+| Сохранить изменения | `create(entity)`, `update(entity)`, `delete(uid)` |
+| Заблокировать строку до завершения транзакции | `LockableRepository.read_for_update` или `read_for_share` |
 
-```python
-async def create(entity) -> Entity: ...
-async def read(uid) -> Entity | None: ...
-async def find(pagination, query=None, sort=None) -> Page[Entity]: ...
-async def update(entity) -> None: ...
-async def delete(uid) -> None: ...
-async def exists(uid) -> bool: ...
-async def get_by_ids(ids) -> tuple[Entity, ...]: ...
-```
-
-Используйте `read()` для загрузки по идентификатору, а `find()` — для списка с явной пагинацией. Метод `get_or_raise_not_found()` превращает `None` из `read()` в `NotFoundError` на уровне use case.
-
-Если контексту нужен предметный запрос (`find_overdue_invoices`), добавьте узкий `Protocol` рядом с use case. Не расширяйте базовый контракт методами, полезными лишь одному агрегату.
-
-## Unit of Work
-
-`UnitOfWork` — структурный контракт транзакции: контекстный менеджер, `flush`, `commit` и `rollback`. DDF намеренно не создаёт сессию сам: приложение выбирает жизненный цикл и реализацию.
+Два протокола независимы. Объедините их в прикладном модуле, если команда обновляет объект под блокировкой.
 
 ```python
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from typing import Protocol
+from ddf.application.repositories import LockableRepository, Repository
+from ddf.domain.models import Entity
 
 
-@asynccontextmanager
-async def request_uow(factory: async_sessionmaker[AsyncSession]) -> AsyncIterator[AsyncSession]:
-    async with factory() as session:
-        try:
-            yield session
-            await session.commit()
-        except Exception:
-            await session.rollback()
-            raise
+class EditableRepository[T: Entity](Repository[T], LockableRepository[T], Protocol):
+    pass
 ```
 
-Передавать в use case настоящую SQLAlchemy-сессию допустимо в composition root, но сам use case лучше зависеть от `UnitOfWork` или `EventDispatcher` — так он не связывается с ORM.
+Если для экрана нужен только заголовок файла и дата, достаточно узкого запроса, который сразу возвращает нужные поля. Для предметного поиска добавьте метод в свой протокол рядом со сценарием. `RepositoryDecorator` пригодится, когда нужно делегировать базовые операции и изменить поведение нескольких методов. См. [репозиторий с кешем](../recipes/cached-repository.md).
 
-## Flush и commit — не одно и то же
+## Где завершать транзакцию
 
-`flush()` отправляет накопленные изменения в БД внутри текущей транзакции. Это нужно, например, чтобы получить сгенерированное базой поле. `commit()` делает изменения видимыми другим транзакциям и завершает её.
+`UnitOfWork` задаёт асинхронный контекстный менеджер и методы `flush`, `commit`, `rollback`. Сессию и способ её закрытия выбирает приложение. Например, `AsyncSession` можно передать как `UnitOfWork`, а репозитории и outbox создать из этой же сессии.
 
-Базовый `SqlAlchemyRepository.create()` вызывает `flush`, но не `commit`. Это позволяет сохранить несколько агрегатов атомарно. `EventDispatcher` берёт на себя commit в типовом сценарии изменения с событиями.
+- `flush` отправляет изменения в БД внутри транзакции. Это позволяет получить значения, сгенерированные БД, или раньше обнаружить нарушение уникальности.
+- `commit` фиксирует транзакцию. В `SqlAlchemyRepository` нет автоматической фиксации. Один вызов `create` делает `flush`.
+- `rollback` отменяет незавершённые изменения в БД. Уже изменённые экземпляры доменных моделей автоматически не вернутся к прежнему состоянию.
 
-!!! warning "Один владелец commit"
+Выберите одного владельца фиксации. В [рецепте outbox](../recipes/transactional-outbox.md) это прикладная функция, которая явно вызывает `await uow.commit()`. При работе через [EventDispatcher](events.md) фиксацию выполняет сам диспетчер. Вложенная функция, которая вызывает `commit` посередине команды, лишает вызывающий код возможности откатить первые изменения.
 
-    Решите в приложении, кто завершает транзакцию: middleware/UoW или `EventDispatcher`. Двойной неявный commit усложняет откат и порядок побочных эффектов.
+## Что проверить интеграционным тестом
 
-## Декорирование
-
-`RepositoryDecorator` проксирует базовый контракт, поэтому добавляет инфраструктурное поведение без переписывания SQL-репозитория. `CachedRepository` — пример такого декоратора. Порядок декораторов значим: аудит снаружи кэша увидит cache hit, аудит внутри — нет.
+Вызовите команду с ошибкой на второй записи, затем откройте новую сессию и убедитесь, что первая запись тоже отсутствует. Для проверки конкуренции нужны две независимые сессии. Один `AsyncSession` нельзя одновременно использовать в нескольких задачах. [В руководстве по SQLAlchemy](../features/sqlalchemy.md) разобраны сравнение версий и блокировки строк.

@@ -1,73 +1,93 @@
-# Рецепт: Transactional Outbox в use case
+# Сохранить изменение и поставить задачу в очередь
 
-Записывайте бизнес-изменение и `OutboxMessage` через объекты, работающие на одной `AsyncSession`/Unit of Work. Commit должен быть один — после обеих записей.
+В `dio.media.srv/src/application/uploads/commands.py` при завершении загрузки команда передаёт сеанс и созданный медиаобъект в `save_events_to_outbox`, затем фиксирует изменения. Та же схема подходит для одного объекта. Ниже используем `Preview` из [примера доменного события](../concepts/events.md).
+
+## Шаг 1. Записать данные и события
 
 ```python
-from ddf.application.events import get_event_payload
-from ddf.application.context import get_context_value
-from ddf.application.outbox import OutboxMessage, OutboxStore
+from typing import Protocol
+from uuid import UUID
+
+from ddf.application.exceptions import NotFoundError
+from ddf.application.outbox import OutboxStore, save_events_to_outbox
+from ddf.application.repositories import LockableRepository, Repository
 from ddf.application.uow import UnitOfWork
 
 
-async def pay_invoice(
-    invoice_id: UUID,
+class PreviewRepository(Repository[Preview], LockableRepository[Preview], Protocol):
+    pass
+
+
+async def complete_preview(
+    preview_id: UUID,
     *,
-    invoices: InvoiceRepository,
+    previews: PreviewRepository,
     outbox: OutboxStore,
     uow: UnitOfWork,
 ) -> None:
-    invoice = await invoices.read(invoice_id)
-    if invoice is None:
-        raise InvoiceNotFound(invoice_id)
+    async with uow:
+        preview = await previews.read_for_update(preview_id)
+        if preview is None:
+            raise NotFoundError("Превью не найдено")
 
-    invoice.pay()
-    await invoices.update(invoice)
-
-    events = tuple(invoice.collect_events())
-    await outbox.save_all([
-        OutboxMessage(
-            type=event.event_type,
-            occurred_on=event.occurred_on,
-            payload=get_event_payload(event),
-            meta={"correlation_id": str(get_context_value("correlation_id", ""))},
-        )
-        for event in events
-    ])
-    await uow.commit()
+        preview.complete()
+        await previews.update(preview)
+        await save_events_to_outbox(outbox, preview)
+        await uow.commit()
 ```
 
-Данный вариант сознательно **не** вызывает `EventDispatcher`: тот извлечёт события и сразу выполнит commit-then-publish, то есть это другой delivery path. Если нужен одновременно audit Event Store и outbox, запишите обе проекции из сохранённого `events` до единственного commit.
+Передайте репозиторию и `SqlAlchemyOutboxStore` одну и ту же сессию. Она же может служить `uow`. Если запись сообщения завершится ошибкой, выход из блока сессии закроет незавершённую транзакцию с откатом. Запрос к брокеру из этой функции не нужен.
 
-## Worker
+## Шаг 2. Запустить отдельный процесс
 
-Worker создаёт свежие session/UoW, store и processor на каждый batch. Не делите одну `AsyncSession` между бесконечным циклом и параллельными worker-ами.
+До запуска импортируйте модуль с классом `PreviewReady`. Подготовьте функцию отправки типа `EventPublisher`. Для RabbitMQ это может быть `create_rabbit_publisher(broker, config, persist=True)` с подключённым брокером и настроенными очередями. Для внутренних событий предусмотрите свой обработчик. Стандартный отправитель RabbitMQ передаёт только публичные события.
 
 ```python
 from contextlib import asynccontextmanager
 
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from ddf.application.events import EventPublisher
 from ddf.application.outbox import OutboxConfig, OutboxProcessor
 from ddf.infra.outbox.sqlalchemy import SqlAlchemyOutboxStore
 from ddf.infra.outbox.worker import OutboxWorkerConfig, run_polling_worker
 
 
-@asynccontextmanager
-async def processor_factory():
-    async with session_factory() as session:
-        yield OutboxProcessor(
-            # AsyncSession реализует требуемые commit/rollback/flush.
-            # В приложении можно передать собственный UnitOfWork-адаптер.
-            uow=session,
-            outbox_store=SqlAlchemyOutboxStore(session),
-            publisher=integration_publisher,
-            config=OutboxConfig(),
-        )
+async def relay(
+    sessions: async_sessionmaker[AsyncSession],
+    publisher: EventPublisher,
+) -> None:
+    delivery = OutboxConfig()
 
+    @asynccontextmanager
+    async def processors():
+        async with sessions() as session:
+            yield OutboxProcessor(
+                uow=session,
+                outbox_store=SqlAlchemyOutboxStore(session),
+                publisher=publisher,
+                config=delivery,
+            )
 
-await run_polling_worker(processor_factory, OutboxWorkerConfig())
+    await run_polling_worker(processors, OutboxWorkerConfig())
 ```
 
-`integration_publisher` должен формировать transport-сообщение со стабильным idempotency key. См. ограничение о восстановлении `Event` в [руководстве по Outbox](../features/outbox.md).
+Обработчик получает свежую сессию для каждой порции сообщений. Не используйте эту сессию для параллельных операций внутри `publisher`.
 
-!!! warning "Не публикуйте внутри транзакции"
+Если важно уменьшить задержку после периода простоя, передайте `notify_channel="media_outbox"` в хранилище **на стороне команды**. Внутри `relay` замените вызов `run_polling_worker` следующим фрагментом. `engine` должен работать через `asyncpg` с той же базой данных.
 
-    Не вызывайте broker перед `uow.commit()`: при rollback consumer увидит несуществующее состояние. Не публикуйте и сразу после commit в том же use case, если эта интеграция критична: падение процесса создаст потерю между БД и сетью.
+```python
+from ddf.infra.outbox.sqlalchemy import PostgresOutboxListener, run_postgres_notify_worker
+
+listener = PostgresOutboxListener(engine, channel="media_outbox")
+await run_postgres_notify_worker(processors, listener, OutboxWorkerConfig())
+```
+
+## Шаг 3. Проверить поведение при сбоях
+
+1. Сымитируйте ошибку записи в outbox. В новой сессии убедитесь, что `ready` остался ложным.
+2. Остановите обработчик и успешно завершите команду. В таблице должна остаться запись `pending`.
+3. Запустите обработчик с недоступным брокером. После ошибки должны измениться `attempts` и `available_at`.
+4. Повторно доставьте одно событие с тем же `event_id`. Получатель должен создать один результат.
+
+Подробнее о [повторах, конкуренции и диагностике](../features/outbox.md).

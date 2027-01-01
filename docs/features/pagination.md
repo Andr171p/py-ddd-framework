@@ -1,62 +1,45 @@
 # Пагинация и сортировка
 
-Репозитории принимают `Pagination` и возвращают `Page[T]`: элементы и метаданные навигации живут вместе. DDF поддерживает две стратегии, выбираемые параметром `pagination`.
+`Repository.find` возвращает `Page[T]`. В `items` находятся элементы страницы, в `meta` — сведения о переходе к следующей. Для преобразования сущностей в ответы API используйте `page.map(convert)`.
 
-## Offset
+=== "Таблица с номерами страниц"
 
-Подходит для таблиц, где пользователю нужен номер страницы и общее число результатов.
+    ```http
+    GET /users?pagination=offset&page=3&size=25
+    ```
 
-```http
-GET /users?pagination=offset&page=3&size=25
-```
+    `OffsetPagination` подходит для административных таблиц с переходом на произвольную страницу. Адаптер выполняет `COUNT` и `LIMIT/OFFSET`. В `meta` приходят `page`, `size`, `total`, `pages`, `has_next` и `has_prev`. При большом смещении базе приходится пропускать много строк. Вставки между запросами могут смещать границы страниц.
 
-Ответ содержит `page`, `size`, `total`, `pages`, `has_next`, `has_prev`. Реализация выполняет `COUNT` и `LIMIT/OFFSET`.
+=== "Лента или экспорт"
 
-Преимущество — переход к произвольной странице. Недостаток — большой `OFFSET` становится дорогим, а при изменении данных между запросами элементы могут сдвигаться.
+    ```http
+    GET /events?pagination=cursor&size=50
+    ```
 
-## Cursor (keyset)
+    `CursorPagination` запрашивает на одну строку больше, чтобы вычислить `has_next` без полного подсчёта. Если есть продолжение, передайте `meta.next_cursor` в параметре `cursor`. Не меняйте сортировку и фильтры между страницами. Адаптер проверяет совпадение поля и направления сортировки. Сам курсор не хранит ограничения доступа.
 
-Подходит для ленты, экспорта и обхода больших наборов.
+В SQLAlchemy по умолчанию действует `ORDER BY id DESC`. Для курсора также поддерживаются `created_at` и `updated_at`. При одинаковых метках времени строки различаются по `id`, например `ORDER BY created_at DESC, id DESC`. Подберите соответствующий индекс. Если `updated_at` меняется во время экспорта, строка может перейти через границу уже прочитанной страницы. Для воспроизводимого экспорта потребуется зафиксировать набор данных.
 
-```http
-GET /events?pagination=cursor&size=50
-GET /events?pagination=cursor&size=50&cursor=eyJmaWVsZCI6ImlkIiwuLi59
-```
+## HTTP и прикладной код
 
-Курсор непрозрачен для клиента: он кодирует позицию последнего элемента, поле и направление сортировки. При этом реализация запрашивает `size + 1` строку, чтобы определить `has_next` без полного `COUNT`.
-
-В SQLAlchemy-адаптере cursor доступен только для `id`, `created_at`, `updated_at`; это стабильные и индексируемые поля. Для неуникальной даты к сортировке добавляется `id` как tie-breaker, поэтому элементы не повторяются на границе страницы.
-
-!!! note "UUIDv7 полезен не только как ID"
-
-    UUIDv7 упорядочиваем по времени создания, поэтому он работает естественным курсором по умолчанию. Это не отменяет отдельного индекса и не заменяет `created_at`, если бизнесу нужна именно дата.
-
-## FastAPI dependency
-
-`PaginationQuery` можно использовать как dependency:
+`PaginationQuery` из `ddf.application.dtos` подключается к FastAPI как параметр обработчика. По умолчанию выбираются `offset`, первая страница и 50 записей. Максимум — 100. У моделей `OffsetPagination()` и `CursorPagination()` при создании из Python размер по умолчанию равен 10. Укажите его явно, когда от этого зависит число запросов.
 
 ```python
-from fastapi import APIRouter, Depends
-from ddf.application.dtos import PaginationQuery
+from ddf.application.dtos import CursorPagination
+from ddf.application.dtos.sorting import parse_sort_query_param
+from ddf.application.utils import iterate_batches
 
-router = APIRouter()
 
-@router.get("/users")
-async def list_users(pagination: PaginationQuery):
-    return await users.find(pagination)
+async def export_ids(users):
+    async for batch in iterate_batches(
+        users,
+        initial_pagination=CursorPagination(size=100),
+        sort=parse_sort_query_param("created_at:asc"),
+    ):
+        for user in batch:
+            yield user.id
 ```
 
-По умолчанию dependency использует `offset`, `page=1`, `size=50`; максимальный размер — 100. Модели DTO сами по себе имеют default `size=10`, поэтому при создании `OffsetPagination()` вручную размер отличается от HTTP-default. Задавайте `size` явно в сервисном коде, где это существенно.
+`iterate_batches` получает следующую порцию только после обработки предыдущей. Для ручного перехода есть `next_pagination(pagination, page.meta)`. Сначала проверьте `page.meta.has_next`.
 
-## Сортировка
-
-`parse_sort_query_param()` понимает три формы: `name`, `-name`, `name:desc`.
-
-```python
-from ddf.application.dtos import parse_sort_query_param
-
-sort = parse_sort_query_param("-created_at")
-page = await users.find(pagination, sort=sort)
-```
-
-SQLAlchemy-адаптер проверяет наличие поля на ORM-модели, но не имеет отдельного whitelist для сортировки. Не передавайте пользовательскую строку напрямую: на HTTP-границе сопоставляйте допустимые публичные имена с разрешёнными ORM-полями.
+`parse_sort_query_param` понимает формы `name`, `-name`, `name:desc`. Список полей фильтрации не ограничивает сортировку. Пример сопоставления публичных имён с колонками приведён в [рецепте поиска](../recipes/dsl-endpoint.md).

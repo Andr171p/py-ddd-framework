@@ -1,37 +1,78 @@
-# Рецепт: репозиторий с кэшем
+# Как сократить повторные чтения
 
-Ниже — composition root для FastAPI: сессия создаётся на запрос, SQL-репозиторий оборачивается cache-aside декоратором, а use case получает только контракт.
+Каталог выводит карточку медиафайла на нескольких страницах. Для карточки допустимо короткое отставание названия. Перед выдачей ссылки на файл сервис отдельно проверяет доступ. Разберём два способа сократить число чтений.
+
+## Декоратор репозитория
+
+`CachedRepository` подходит для чтения по UUID, если в кэш можно поместить сущность целиком. В примере `repo` уже привязан к текущей сессии, клиент Redis принадлежит приложению.
 
 ```python
-from collections.abc import AsyncIterator
+from dataclasses import dataclass
 
-from fastapi import Depends
-from sqlalchemy.ext.asyncio import AsyncSession
+from redis.asyncio import Redis
 
-from ddf.infra.cache.cached_repository import CachedRepository
-from ddf.infra.cache.redis.redis_cache import RedisCache
-from ddf.infra.cache.redis.serializers import OrJsonSerializer
-
-
-async def get_session() -> AsyncIterator[AsyncSession]:
-    async with session_factory() as session:
-        yield session
+from ddf.application.repositories import Repository
+from ddf.domain.models import Entity
+from ddf.infra.cache import CachedRepository
+from ddf.infra.cache.redis import RedisCache
+from ddf.infra.serialization import OrJsonSerializer
 
 
-async def get_users(
-    session: AsyncSession = Depends(get_session),
-) -> CachedRepository[User]:
-    database_repo = UserRepository(session)
-    cache = RedisCache(redis_client, OrJsonSerializer(User), ttl=300)
-    return CachedRepository(database_repo, cache, prefix="identity:user")
+@dataclass(kw_only=True, eq=False)
+class Card(Entity):
+    title: str
+
+
+def cached_cards(repo: Repository[Card], redis: Redis) -> CachedRepository[Card]:
+    cache = RedisCache(redis, OrJsonSerializer(Card), ttl=60)
+    return CachedRepository(repo, cache, prefix="media:card:v1")
 ```
 
-## Границы рецепта
+| Вызов | Поведение декоратора |
+|---|---|
+| `read(id)` | Проверяет ключ `media:card:v1:<id>`. При промахе читает репозиторий и сохраняет найденную запись |
+| `create(entity)` | Сразу записывает результат в кэш |
+| `update(entity)` и `delete(id)` | После вызова репозитория удаляет ключ |
+| `exists(id)`, `find` | Обращается к репозиторию |
 
-Кэшируется только `read(id)`, а не `find()`. Списки часто зависят от фильтров, сортировки и прав доступа; кэширование их одним ключом приводит к ошибкам и сложной инвалидации. Добавляйте кэш списка только после измерений и с ключом, включающим все значимые параметры.
+!!! warning "Граница транзакции"
+    Вызов `repo.create` может завершиться до `uow.commit()`. Если транзакция откатится, запись в Redis останется. При преждевременном удалении ключа соседний запрос может заново положить старую версию. Для важных изменений пишите через исходный репозиторий и организуйте сброс кэша после фиксации, при необходимости через [outbox](transactional-outbox.md). Пока событие в пути, чтение может вернуть старые данные.
 
-При обновлении два параллельных запроса могут временно увидеть старый объект. Если для операции нужна строгая актуальность (например, проверка лимита), читайте из базы внутри транзакции, а не через кэш.
+## Когда сразу много запросов промахиваются
 
-!!! tip "Измеряйте"
+После истечения популярной карточки все запросы могут одновременно обратиться к БД. Ниже загрузчик объединяет их внутри процесса. Экземпляры `cache` и `flight` создаются при запуске. Функция `load` открывает собственную сессию на время общего чтения, чтобы отмена первого HTTP-запроса не закрыла её у остальных.
 
-    До внедрения следите за cache hit ratio, latency базы и количеством ключей. Кэш с низким hit ratio обычно лишь добавляет сеть, сериализацию и новую точку отказа.
+```python
+from collections.abc import Awaitable, Callable
+from uuid import UUID
+
+from ddf.application.cache import Cache
+from ddf.application.concurrency import SingleFlight
+
+
+async def read_card(
+    card_id: UUID,
+    *,
+    load: Callable[[UUID], Awaitable[Card]],
+    cache: Cache[Card],
+    flight: SingleFlight[Card],
+) -> Card:
+    key = f"media:card:v1:{card_id}"
+    cached = await cache.get(key)
+    if cached is not None:
+        return cached
+
+    async def fill() -> Card:
+        cached = await cache.get(key)
+        if cached is not None:
+            return cached
+        card = await load(card_id)
+        await cache.set(key, card, ttl=60)
+        return card
+
+    return await flight.run(key, fill)
+```
+
+Зачем второй `get`? Между первым промахом и началом `fill` другая реплика уже могла заполнить кэш. Вторая проверка экономит чтение из БД ценой одного дополнительного обращения к кэшу на группу.
+
+Проверяйте доступ участника до вызова. Если ответ меняется в зависимости от организации, языка или границы видимой истории, учтите эти параметры в ключе либо вынесите персонализацию за пределы общей загрузки. [SingleFlight](../features/singleflight.md) возвращает всем участникам один результат.

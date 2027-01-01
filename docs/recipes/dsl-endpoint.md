@@ -1,49 +1,54 @@
-# Рецепт: DSL в FastAPI endpoint
+# Поиск с фильтром в FastAPI
 
-DSL лучше передавать в JSON-теле запроса. GET с вложенным JSON в query-параметре плохо читается, часто ломается в прокси и ограничен длиной URL. Для поиска используйте `POST /users/search` — это операция чтения, а не изменение ресурса.
+В административной таблице нужны составные условия. Для поиска подойдёт `POST /users/search` с [деревом фильтров](../features/dsl.md) в теле. Страница и порядок записей остаются параметрами URL.
+
+Используем модель `User` и репозиторий из [раздела SQLAlchemy](../features/sqlalchemy.md). Приложение предоставляет `get_user_repository` с уже ограниченной областью данных и проверяет права доступа к маршруту. Для внешнего API проецируем только нужные поля.
 
 ```python
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 
 from ddf.application.dsl import Expression
-from ddf.application.dtos import PaginationQuery, Sort, parse_sort_query_param
+from ddf.application.dtos import Page, PaginationQuery, Sort
+from ddf.application.dtos.sorting import parse_sort_query_param
 
 router = APIRouter()
+SORT_FIELDS = {"createdAt": "created_at", "id": "id"}
+
+
+class UserSummary(BaseModel):
+    id: UUID
+    status: str
 
 
 @router.post("/users/search")
 async def search_users(
-    filter_: Expression,
+    query: Expression,
     pagination: PaginationQuery,
-    sort: str | None = None,
+    sort: str = "-createdAt",
     repository: UserRepository = Depends(get_user_repository),
-):
+) -> Page[UserSummary]:
     try:
-        parsed_sort: Sort | None = parse_sort_query_param(sort) if sort else None
-        # Перед включением Group/Negation см. ограничение текущей версии DSL.
-        return await repository.find(pagination, query=filter_, sort=parsed_sort)
+        requested = parse_sort_query_param(sort)
+        field = SORT_FIELDS.get(requested.field)
+        if field is None:
+            raise ValueError("Недоступная сортировка")
+        order = Sort(field=field, direction=requested.direction)
+        page = await repository.find(pagination, query=query, sort=order)
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail="Недопустимый фильтр или сортировка") from exc
+        raise HTTPException(422, "Проверьте фильтр, сортировку и курсор") from exc
+
+    return page.map(lambda user: UserSummary(id=user.id, status=user.status))
 ```
 
-Запрос:
+Запрос на `POST /users/search?pagination=cursor&size=25&sort=-createdAt` с телом
 
 ```json
-{
-  "field": "status",
-  "op": "$eq",
-  "value": "active"
-}
+{"field": "status", "op": "$eq", "value": "active"}
 ```
 
-## Нормализуйте публичный контракт
+вернёт первую страницу активных пользователей. Клиент передаёт `meta.next_cursor` в следующем запросе с теми же условиями. `page.map` сохраняет метаданные страницы.
 
-Не делайте SQLAlchemy-поле контрактом endpoint. Например, клиент может знать `createdAt`, а репозиторий сопоставит его с `created_at`; оба разрешаются только через whitelist. Аналогично ограничьте публичные варианты `sort`:
-
-```python
-allowed_sort = {"createdAt": "created_at", "email": "email"}
-if sort and sort.removeprefix("-").split(":", 1)[0] not in allowed_sort:
-    raise HTTPException(status_code=422, detail="Сортировка по этому полю недоступна")
-```
-
-Преобразуйте ожидаемые ошибки в 422, добавьте лимит глубины JSON на gateway и покрывайте endpoint тестами для запрещённых полей, неправильного типа `$in` и пустой сортировки.
+Для этого примера ограничьте `filter_whitelist` полем `status` и проверьте допустимость операторов и значений перед обращением к репозиторию. В тестах проверьте фильтр по скрытому полю внутри `$or`, пустой параметр `sort` и курсор, полученный при другой сортировке.

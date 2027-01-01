@@ -1,32 +1,22 @@
-# CRUD-сервис
+# CRUD для справочников
 
-`Crud` собирает однообразный прикладной сценарий вокруг репозитория: загружает агрегат, вызывает доменный handler, сохраняет результат, коммитит и отдаёт response DTO. Это полезно для обычных административных ресурсов, где сценарии действительно похожи.
+`Crud` полезен для ресурсов с одинаковым порядком действий. Например, администратор создаёт метку, а затем редактирует её название. Обработчик определяет допустимое изменение, репозиторий сохраняет результат, `EventDispatcher` фиксирует транзакцию. Для команды с несколькими агрегатами и обязательной отправкой через [outbox](outbox.md) удобнее отдельная функция.
 
-Не применяйте его для сложных процессов вроде оформления заказа с резервированием склада: явный use case будет понятнее.
-
-## Точки расширения
-
-| Точка | Назначение | Пример |
-| --- | --- | --- |
-| handler | доменное изменение | создать пользователя, сменить статус |
-| wrapper | обёртка до/после base-операции | проверка доступа, аудит, tenancy |
-| `to_response` | перевод доменной модели в DTO ответа | скрыть внутренние поля |
-
-Для безопасности операция отключена, пока её handler не передан. Вызов, например, `create()` без `create_handler` выбросит `OperationNotAllowedError`, а не создаст полуготовую сущность.
-
-## Пример
+## Пример создания метки
 
 ```python
 from dataclasses import dataclass
+from uuid import UUID
+
 from pydantic import BaseModel
 
 from ddf.application.crud import Crud
 from ddf.domain.models import Entity
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Label(Entity):
-    name: str = ""
+    name: str
 
 
 class CreateLabel(BaseModel):
@@ -34,25 +24,40 @@ class CreateLabel(BaseModel):
 
 
 class LabelResponse(BaseModel):
-    id: str
+    id: UUID
     name: str
 
 
 async def create_label(dto: CreateLabel, _options: None) -> Label:
-    return Label(name=dto.name.strip())
+    name = dto.name.strip()
+    if not name:
+        raise ValueError("Метка должна иметь название")
+    return Label(name=name)
 
 
-labels = Crud(
-    repository=label_repository,
-    dispatcher=dispatcher,
-    to_response=lambda label: LabelResponse(id=str(label.id), name=label.name),
-    create_handler=create_label,
-)
+def label_service(repository, dispatcher):
+    return Crud(
+        repository=repository,
+        dispatcher=dispatcher,
+        to_response=lambda label: LabelResponse(id=label.id, name=label.name),
+        create_handler=create_label,
+    )
 ```
 
-Handler возвращает уже валидный агрегат. Не переносите в него сериализацию HTTP-ответа: это работа `to_response`.
+`await service.create(CreateLabel(name="  Документ  "))` вернёт ответ с именем `Документ`. `to_response` получает экземпляр из обработчика создания. Если ответ требует вычисленного базой поля, которого в экземпляре нет, используйте отдельную команду и прочитайте результат явно.
 
-## Wrapper: проверка доступа
+## Как расширить сценарий
+
+| Метод | Что требуется |
+| --- | --- |
+| `read` | Репозиторий. При отсутствии сущности возникает `NotFoundError` |
+| `create` | `create_handler(dto, options)` создаёт сущность |
+| `update` | `update_handler(entity, dto, options)` применяет изменения и возвращает сущность |
+| `delete` | `delete_handler(entity, options)` меняет состояние и возвращает сущность для `repository.update` |
+
+Без соответствующего обработчика изменение вызовет `OperationNotAllowedError`. Удаление через `Crud` подходит для архивирования. Для физического удаления вызовите `repository.delete` в отдельной команде.
+
+Если проверка доступа нужна для конкретного действия, передайте обёртку, например `update_wrapper=restrict_update`. Параметр `options` в этом примере содержит действующего пользователя.
 
 ```python
 async def restrict_update(next_, label, dto, actor):
@@ -61,8 +66,4 @@ async def restrict_update(next_, label, dto, actor):
     return await next_(label, dto, actor)
 ```
 
-Wrapper получает базовую операцию как `next_` и обязан вызвать её ровно один раз, если не прерывает сценарий. Благодаря этому можно добавлять поперечные политики без наследования `Crud`.
-
-!!! warning "Удаление — это ваш use case"
-
-    Базовый `Crud.delete()` вызывает `delete_handler`, затем `repository.update()` и диспетчеризует событие. Поэтому handler должен изменить состояние агрегата (например, установить `deleted_at`), а не выполнять физическое удаление. Для физического `DELETE` напишите отдельный явный сценарий.
+Обёртка получает уже загруженную сущность. Ограничивайте область поиска на уровне репозитория. При успешном вызове `next_` запись может быть уже зафиксирована. Проверки, способные отклонить команду, выполните до этого вызова.
