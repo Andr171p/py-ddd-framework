@@ -1,7 +1,5 @@
-from typing import Protocol
+"""Старый путь импорта. Для нового кода используйте ddf.infra.serialization."""
 
+from ddf.infra.serialization import Serializer
 
-class Serializer[T](Protocol):
-    def dumps(self, value: T) -> bytes: ...
-
-    def loads(self, value: bytes) -> T: ...
+__all__ = ["Serializer"]

@@ -1,6 +1,6 @@
 from redis.asyncio import Redis
 
-from .serializers import Serializer
+from ddf.infra.serialization import Serializer
 
 
 def _as_bytes(raw: bytes | str) -> bytes:

@@ -1,44 +1,27 @@
 # Контекст выполнения
 
-`ddf.application.context` переносит небольшой словарь значений по асинхронной цепочке вызовов через `ContextVar`. Он нужен для сквозных технических данных: correlation ID, источника команды, tenant или actor. Контекст не заменяет явные параметры use case и не является хранилищем бизнес-состояния.
-
-## Когда это полезно
-
-- Один `correlation_id` нужен логам, Event Store и исходящим сообщениям.
-- Аудиту требуется знать actor или источник операции, но передавать их через десятки инфраструктурных методов не хочется.
-- Обработчик HTTP, CLI и consumer брокера должны оставить одинаковый след в telemetry.
-
-## Базовый сценарий
-
-Создайте контекст на границе выполнения — middleware, consumer или CLI-команде. Он автоматически сбрасывается по выходе из блока, даже при исключении.
+Когда пользователь завершает загрузку, запрос HTTP, запись в базе и фоновая отправка события происходят в разное время. Чтобы связать их при разборе сбоя, запишите один `correlation_id`. Если от значения зависит само решение, например право на файл, передайте его явным аргументом в сценарий.
 
 ```python
 from uuid import uuid7
 
-from ddf.application.context import extend_context, get_context_value, use_context
+from ddf.application.context import extend_context, get_context, get_context_value, use_context
 
-
-async def handle_request(command: CreateInvoice) -> None:
-    with use_context({"correlation_id": uuid7(), "source": "http"}):
-        await create_invoice(command)
-
-
-async def create_invoice(command: CreateInvoice) -> None:
-    with extend_context({"actor_id": command.actor_id}):
-        assert get_context_value("source") == "http"
-        # Event Store добавит correlation_id отдельным полем,
-        # остальные значения — в meta.
+request_id = str(uuid7())
+with use_context({"correlation_id": request_id, "source": "http"}):
+    with extend_context({"operation": "finish_upload"}):
+        metadata = get_context()
+        assert metadata["correlation_id"] == request_id
+    assert get_context_value("operation") is None
+assert get_context_value("correlation_id") is None
 ```
 
-`use_context()` заменяет весь словарь. `extend_context()` наследует текущие значения и перекрывает только переданные ключи. `get_context()` возвращает копию — изменение возвращённого словаря не меняет активный context.
+`use_context` устанавливает новый словарь, `extend_context` перекрывает только переданные поля. При выходе из блока прежние значения восстанавливаются даже при исключении. `get_context` возвращает поверхностную копию. Вложенный список остаётся общим, поэтому для метаданных удобнее строки, числа и другие простые неизменяемые значения.
 
-## Правила
+## Что увидит другая задача
 
-- Храните только простые, сериализуемые значения: UUID, строки, числа, небольшие словари.
-- Не помещайте туда FastAPI `Request`, `AsyncSession`, клиентов Redis/OpenAI, секреты или большой payload. Их жизненный цикл и область видимости должны быть явны.
-- Задайте словарь ключей на уровне приложения (`correlation_id`, `actor_id`, `tenant_id`, `source`) и документируйте их семантику. DDF намеренно не навязывает IAM или multi-tenancy модель.
-- Если значение меняет бизнес-решение, передавайте его явно в команду/use case. Context подходит для сквозной технической метаинформации, а не для скрытых входных данных.
+Новая задача `asyncio` наследует контекст в момент создания. Если фоновая операция переживёт HTTP-запрос, в ней может остаться идентификатор первого запроса. Для [SingleFlight](../features/singleflight.md) это особенно важно. Общее вычисление не должно выбирать пользователя или организацию из контекста первого участника.
 
-!!! note "Асинхронная изоляция"
+При передаче сообщения в другой процесс переносите метаданные явно. `save_events_to_outbox` сохраняет снимок контекста вместе с сообщением. При приёме используйте новый блок `use_context`, заполнив его разрешёнными полями из сообщения. Не добавляйте токены, пароли и объекты соединений. Для записи в JSON удобно заранее привести идентификаторы к строкам.
 
-    `ContextVar` изолирует значения между asyncio-задачами при нормальном создании задач. Для фоновой работы, запускаемой позже или в другом процессе, передайте нужную метаинформацию явно: context не является межпроцессным transport-ом.
+[HTTP-журнал](../features/observability.md) использует контекст `structlog`. Чтобы связать его с записью outbox, в обработчике можно взять `request.state.request_id` и передать его в `use_context` как `correlation_id`.

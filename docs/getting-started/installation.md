@@ -1,63 +1,80 @@
 # Установка
 
-## Требования
+Нужен **Python 3.14 или новее**. DDF использует `uuid.uuid7` и синтаксис обобщений `class Cache[T]`. Имя пакета в зависимостях — `py-ddd-framework`, в коде — `ddf`. Для примеров понадобится [uv](https://docs.astral.sh/uv/).
 
-DDF использует современный синтаксис обобщений Python (`class Cache[T]`) и генерацию UUIDv7 из стандартной библиотеки. Нужен **Python 3.14 или новее**.
+## Подключить к сервису
 
-Проект управляет зависимостями через [uv](https://docs.astral.sh/uv/). Его можно установить один раз согласно официальной инструкции.
+Запустите команды из каталога приложения, где находится `pyproject.toml`. Для отдельной песочницы сначала выполните `uv init --python 3.14 ddf-demo` и `cd ddf-demo`.
 
-## Подключение к проекту
+=== "Из Git"
 
-Пока DDF развивается внутри этого репозитория, удобнее добавить его как зависимость по пути или Git-зависимость в проект-потребитель. Для работы в самом репозитории достаточно:
+    ```shell
+    uv add "py-ddd-framework @ git+https://github.com/Andr171p/py-ddd-framework.git"
+    ```
+
+    При выборе зависимостей uv фиксирует конкретный коммит в `uv.lock`. Добавьте этот файл в репозиторий сервиса. В CI используйте `uv sync --locked`, чтобы случайное изменение ветки не поменяло состав сборки.
+
+=== "Из соседней рабочей копии"
+
+    ```shell
+    uv add --editable ../py-ddd-framework
+    ```
+
+    Удобно, если вы меняете DDF и сразу проверяете правку в сервисе. Путь должен существовать на каждой машине, которая собирает проект. Перед передачей изменений команде верните доступный всем источник зависимости.
+
+Проверьте окружение.
 
 ```shell
-uv sync --all-groups
+uv run python -c "from ddf.domain.models import Entity; print(Entity().id.version)"
 ```
 
-Основной набор уже включает FastAPI, Pydantic, Redis, `orjson` и MessagePack. Необязательные интеграции устанавливаются явно:
+Ожидаемый результат — `7`. Этого набора достаточно для [первого сценария](quickstart.md).
 
-```shell
-# SQLAlchemy 2 и asyncpg
-uv sync --extra sqlalchemy
+## Выбрать интеграции
 
-# FastStream с RabbitMQ
-uv sync --extra rabbit
+Базовая установка включает FastAPI, Pydantic, клиент Redis, orjson, MessagePack, PyJWT и API OpenTelemetry. Дополнительные наборы зависимостей выбирайте по коду, который будет импортировать сервис.
 
-# OpenTelemetry SDK, OTLP exporters, FastAPI instrumentation
-uv sync --extra observability
+| Дополнение | Когда подключать |
+|---|---|
+| `sqlalchemy` | Асинхронный PostgreSQL через SQLAlchemy 2 и asyncpg, включая реализации репозиториев и outbox |
+| `s3` | Работа с объектным хранилищем через aiobotocore |
+| `redis` | Обмен сообщениями через FastStream и Redis. Для `RedisCache`, `RedisStateStore` и `RedisSingleFlight` хватает базовой установки |
+| `rabbit` | Обмен сообщениями через FastStream и RabbitMQ |
+| `mongo` | [Документы MongoDB](../features/mongo.md) через PyMongo |
+| `ai` | Только сторонние библиотеки OpenAI и Markdown. [Модуль маршрутизации удалён](../features/ai-routing.md) |
+| `observability` | Сервис сам настраивает SDK OpenTelemetry, экспорт через OTLP и инструментирование FastAPI |
+
+Например, для сервиса загрузки файлов с PostgreSQL, S3 и очередью RabbitMQ запись в `pyproject.toml` выглядит так. Сохраните остальные зависимости проекта.
+
+```toml
+[project]
+dependencies = [
+    "py-ddd-framework[sqlalchemy,s3,rabbit,observability]",
+]
+
+[tool.uv.sources]
+py-ddd-framework = { git = "https://github.com/Andr171p/py-ddd-framework.git" }
 ```
 
-Базовый пакет уже включает `opentelemetry-api` (метрики и trace context в логах). Extra `observability` нужен только чтобы включить providers и экспорт.
+После редактирования выполните `uv sync` и проверьте изменения в `uv.lock`. Подключение дополнений устанавливает клиентские библиотеки. Адреса серверов, учётные данные, таблицы и миграции задаёт сервис.
 
-В будущем, после публикации пакета, установка будет выглядеть как `uv add py-ddd-framework[sqlalchemy]`.
+## Разрабатывать сам DDF
 
-## Локальная документация
-
-Зависимости сайта вынесены в отдельную группу `docs`, поэтому не попадут в runtime-окружение приложения:
+В корне **репозитория DDF** находятся группы `dev`, `test` и `docs`. В отличие от дополнений пакета, эти группы нужны разработчикам библиотеки.
 
 ```shell
-uv sync --group docs
+uv sync --all-groups --all-extras
+uv run --all-groups --all-extras pytest tests/unit
+```
+
+Для локального просмотра сайта и проверки внутренних ссылок достаточно группы `docs`.
+
+```shell
 uv run --group docs mkdocs serve
 ```
 
-Сайт будет доступен по адресу, который выведет MkDocs (обычно `http://127.0.0.1:8000`). Для проверяемой статической сборки:
+Остановите сервер и соберите статический сайт. Флаг `--strict` останавливает сборку при предупреждениях MkDocs.
 
 ```shell
 uv run --group docs mkdocs build --strict
 ```
-
-!!! note "Почему отдельная группа"
-
-    Генератор сайта нужен CI и авторам документации, но не production-приложению. `dependency-groups.docs` сохраняет этот инструмент в lock-файле, не расширяя набор зависимостей пакета.
-
-## Быстрая проверка
-
-```python
-from ddf.domain.models import Entity
-
-entity = Entity()
-print(entity.id)       # UUIDv7
-print(entity.created_at)  # время в UTC
-```
-
-Не создавайте `Entity` напрямую в прикладном коде: обычно от него наследуется модель конкретной предметной области.

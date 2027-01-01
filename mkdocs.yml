@@ -1,6 +1,7 @@
 site_name: DDF
-site_description: Pythonic building blocks for domain-driven applications
-site_url: https://example.invalid/ddf
+site_description: Компоненты для асинхронных сервисов на Python
+site_url: https://andr171p.github.io/py-ddd-framework/
+repo_url: https://github.com/Andr171p/py-ddd-framework
 repo_name: py-ddd-framework
 
 theme:
@@ -46,7 +47,11 @@ markdown_extensions:
   - pymdownx.inlinehilite
   - pymdownx.keys
   - pymdownx.snippets
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
   - toc:
@@ -56,30 +61,41 @@ nav:
   - Начало: index.md
   - Быстрый старт:
       - Установка: getting-started/installation.md
-      - За 15 минут: getting-started/quickstart.md
+      - Завершение загрузки за 15 минут: getting-started/quickstart.md
       - Структура проекта: getting-started/project-structure.md
   - Концепции:
       - Архитектура: concepts/architecture.md
       - Контекст выполнения: concepts/context.md
-      - Сущности и Value Object: concepts/entities.md
+      - Сущности и объекты-значения: concepts/entities.md
       - Репозитории и Unit of Work: concepts/persistence.md
       - Доменные события: concepts/events.md
   - Возможности:
-      - CRUD-сервис: features/crud.md
-      - Фильтрация DSL: features/dsl.md
-      - Пагинация и сортировка: features/pagination.md
-      - Кэширование: features/caching.md
-      - SQLAlchemy: features/sqlalchemy.md
-      - Журнал доменных событий: features/event-store.md
-      - Transactional Outbox: features/outbox.md
-      - Observability: features/observability.md
-      - "AI: маршрутизация моделей": features/ai-routing.md
+      - Данные и выборки:
+          - SQLAlchemy: features/sqlalchemy.md
+          - MongoDB: features/mongo.md
+          - CRUD-сервис: features/crud.md
+          - Фильтрация DSL: features/dsl.md
+          - Пагинация и сортировка: features/pagination.md
+          - Файлы и S3: features/storage.md
+      - Кэш и конкурентный доступ:
+          - Кэширование и сериализация: features/caching.md
+          - Состояние и ревизии: features/state-store.md
+          - Объединение запросов: features/singleflight.md
+          - Лимиты нагрузки: features/limits.md
+      - События и доставка:
+          - Журнал доменных событий: features/event-store.md
+          - Transactional Outbox: features/outbox.md
+          - WebSocket и доставка событий: features/realtime.md
+      - Эксплуатация:
+          - Готовность сервиса: features/health.md
+          - Журналы, трассировка и метрики: features/observability.md
+          - Проверка токенов Keycloak: features/keycloak.md
   - Рецепты:
       - DSL в FastAPI: recipes/dsl-endpoint.md
       - Репозиторий с кэшем: recipes/cached-repository.md
       - Transactional Outbox в use case: recipes/transactional-outbox.md
   - Практики:
-      - Best practices: best-practices/index.md
+      - Устройство сервиса и тестов: best-practices/index.md
   - Архитектурные решения:
       - ADR: decisions/index.md
       - Реестр DDF-A01…A40: decisions/adr-summary.md
@@ -87,3 +103,4 @@ nav:
       - '0002: Pythonic DDD': decisions/0002-pythonic-ddd.md
       - '0003: Data Mapper': decisions/0003-data-mapper.md
       - '0004: Публикация событий': decisions/0004-events-after-commit.md
+      - Архив маршрутизации моделей: features/ai-routing.md

@@ -11,18 +11,20 @@ class InMemoryCache[T]:
         self._cleanup_task: asyncio.Task[None] | None = None
         self._lock = asyncio.Lock()
 
-    async def get(self, key: str) -> T | None:
-        """Получение с ленивым удалением по TTL."""
-
-        if key not in self.storage:
+    def _active(self, key: str) -> tuple[T, float | None] | None:
+        entry = self.storage.get(key)
+        if entry is None:
             return None
-
-        value, expires = self.storage[key]
+        _, expires = entry
         if expires is not None and time.monotonic() >= expires:
             del self.storage[key]
             return None
+        return entry
 
-        return value
+    async def get(self, key: str) -> T | None:
+        """Вернуть значение, удалив запись, если срок уже истёк."""
+        entry = self._active(key)
+        return entry[0] if entry is not None else None
 
     async def set(self, key: str, value: T, ttl: int | None = None) -> None:
         expires = None
@@ -37,15 +39,11 @@ class InMemoryCache[T]:
         """Атомарное получение значения с удалением."""
 
         async with self._lock:
-            if key not in self.storage:
+            entry = self._active(key)
+            if entry is None:
                 return None
-
-            value, expires = self.storage.pop(key)
-
-            if expires is not None and time.monotonic() >= expires:
-                return None
-
-            return value
+            del self.storage[key]
+            return entry[0]
 
     async def delete(self, key) -> None:
         if key not in self.storage:
@@ -54,10 +52,11 @@ class InMemoryCache[T]:
         del self.storage[key]
 
     async def exists(self, key: str) -> bool:
-        return key in self.storage
+        """Проверить срок действия ключа независимо от фоновой очистки."""
+        return self._active(key) is not None
 
     async def _cleanup_loop(self) -> None:
-        """Бесконечный цикл для отчистки протухшего кеша по TTL."""
+        """Периодически освобождать память, занятую просроченными записями."""
 
         while True:
             await asyncio.sleep(self.cleanup_interval)

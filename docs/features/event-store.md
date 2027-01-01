@@ -1,66 +1,47 @@
 # Журнал доменных событий
 
-Event Store DDF сохраняет историю бизнес-фактов для аудита и диагностики. Он **не** превращает приложение в event-sourced систему: текущее состояние остаётся в обычных таблицах, агрегаты не восстанавливаются replay-ем событий.
+Журнал помогает разобраться, какой запрос перевёл объект в новое состояние. Например, пользователь видит готовое превью, а получатель не получил уведомление. Сначала найдите событие готовности в журнале, затем проверьте состояние доставки того же `event_id` в [outbox](outbox.md), если приложение пишет оба вида записей.
 
-## Для каких задач подходит
+## Записать событие
 
-- аудит: кто и когда подтвердил платёж или изменил статус;
-- техническая трассировка изменений вместе с `correlation_id`;
-- расследование инцидентов и экспорт бизнес-истории;
-- запись фактов перед последующей собственной аналитической обработкой.
-
-Не используйте его как готовую платформу для aggregate replay, snapshots, глобальных позиций стрима или пересборки проекций: таких API в DDF сейчас нет.
-
-## Как данные сохраняются
-
-`SqlAlchemyEventStore` получает пары `(Event, Entity)` от `EventDispatcher`. Он сохраняет envelope отдельно от custom payload:
-
-| Группа | Поля |
-| --- | --- |
-| Идентичность события | `event_id`, `event_type`, `version`, `occurred_on`, `recorded_at` |
-| Связь с моделью | `entity_id`, `entity_type` |
-| Контекст | `correlation_id`, `meta` |
-| Бизнес-payload | только поля конкретного класса события |
-
-`correlation_id` из execution context получает отдельную колонку; прочие context-значения записываются в JSONB `meta`. Поэтому tenant, actor и другие прикладные измерения не навязываются схемой фреймворка.
+Подключите модель `EventOrm` к миграциям PostgreSQL. Таблица `stored_events` хранит время события `occurred_on` отдельно от времени записи `recorded_at`. В ней также есть `event_id`, `event_type`, `version`, `entity_id` и `entity_type`. Из контекста `correlation_id` попадает в отдельный столбец UUID, оставшиеся значения — в `meta`. В `payload` записываются только прикладные поля.
 
 ```python
-from dataclasses import dataclass
-
-from ddf.domain.events import Event
-
-
-@dataclass(frozen=True)
-class InvoicePaid(Event):
-    event_type = "billing.invoice-paid"
-    invoice_id: str = ""
-    amount: str = ""
-```
-
-`event_type` — стабильный строковый контракт, а не имя Python-класса. Не меняйте его при переименовании класса. При несовместимом изменении payload увеличьте `version` и сохраните возможность обработать прежний формат у потребителей.
-
-## Подключение
-
-```python
-from ddf.application.events import EventDispatcher
+from ddf.application.events import EventDispatcher, EventPublisher
 from ddf.infra.events.sqlalchemy import SqlAlchemyEventStore
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
-dispatcher = EventDispatcher(
-    uow=session_uow,
-    evnt_publisher=publisher,
-    event_store=SqlAlchemyEventStore(session),
-)
+def make_dispatcher(session: AsyncSession, publisher: EventPublisher) -> EventDispatcher:
+    return EventDispatcher(
+        uow=session,
+        evnt_publisher=publisher,
+        event_store=SqlAlchemyEventStore(session),
+    )
 ```
 
-В use case сначала измените агрегат и сохраните его репозиторием, затем вызовите dispatcher. Он запишет события в текущую транзакцию, выполнит commit и только после успешного commit вызовет publisher.
+`EventDispatcher` вызывает `record_all`, передавая пары `(событие, сущность)`, затем фиксирует состояние вместе с журналом. Для полей JSONB проверьте поддержку типов значений вашим сериализатором SQLAlchemy. Журнал использует `get_event_payload`, который не переводит `UUID` и `datetime` в строки автоматически.
 
-## Ограничения текущей версии
+## Найти историю объекта
 
-- Реализована запись `record_all()`; запросный API истории пока не предоставлен, хотя в Protocol зарезервирован `find`.
-- В журнале нет глобального sequence/position. UUIDv7 подходит для идентификации и cursor-порядка, но не для строгого event-stream checkpoint.
-- Commit-then-publish не атомарен между БД и брокером. Для критичной межсервисной доставки используйте [Transactional Outbox](outbox.md).
+```python
+from uuid import UUID
+from ddf.application.dsl import Condition
+from ddf.application.dtos import CursorPagination
+from ddf.application.events import EventStore
 
-!!! warning "Не пишите в payload технический envelope"
 
-    Не дублируйте `event_id`, `event_type`, `occurred_on` и `version` в полях конкретного события. Для Event Store это уже отдельные, индексируемые данные; дублирование создаёт два источника истины.
+async def history(store: EventStore, entity_id: UUID, cursor: str | None = None):
+    return await store.find(
+        CursorPagination(size=25, cursor=cursor),
+        query=Condition(field="entityId", op="$eq", value=entity_id),
+    )
+```
+
+При наличии следующей страницы верните `page.meta.next_cursor`. Для известного идентификатора события вызовите `await store.get(event_id)`. Результат — `StoredEvent` либо `None`.
+
+Допустимые поля фильтра — `eventType`, `entityId`, `entityType`, `correlationId`, `occurredOn`, `recordedAt`, `version`. Для курсора используйте стандартную сортировку по `id`, в этой модели это псевдоним `event_id`. UUIDv7 не гарантирует порядок фиксации конкурирующих транзакций.
+
+## Границы журнала
+
+Журнал сохраняет только переданные события. Если запрос завершился с откатом, запись тоже исчезнет. Для аудита отклонённых действий понадобится отдельный путь записи. DDF не пересобирает сущность по истории событий и не выполняет фоновую доставку записей журнала.
