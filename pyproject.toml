@@ -9,6 +9,7 @@ include = ["ddf", "ddf.*"]
 [tool.setuptools.package-data]
 "ddf.ratelimit.redis" = ["scripts/*.lua"]
 "ddf.infra.limits.concurrency.redis" = ["scripts/*.lua"]
+"ddf.infra.state.redis" = ["scripts/*.lua"]
 
 [project]
 name = "py-ddd-framework"
